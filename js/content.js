@@ -7,7 +7,7 @@ export const slugify = s => String(s).toLowerCase().replace(/<[^>]*>/g, "").repl
 // On file:// browsers block fetch, so content is read from content/bundle.js instead.
 // On http(s) the live files are fetched, so edits show up without rebuilding.
 async function fetchOk(path, as) {
-  const inline = location.protocol === "file:" && window.__WB && window.__WB[path];
+  const inline = location.protocol === "file:" && window.__WB ? window.__WB[path] : undefined;
   if (inline != null) return as === "json" ? JSON.parse(inline) : inline;
   const res = await fetch(path);
   if (!res.ok) throw new Error(`${path} returned ${res.status}`);

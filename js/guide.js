@@ -222,7 +222,7 @@ function hydrate(root, ctx) {
     fig.className = "diagram";
     try {
       const path = `assets/diagrams/${name}.svg`;
-      const inline = location.protocol === "file:" && window.__WB && window.__WB[path];
+      const inline = location.protocol === "file:" && window.__WB ? window.__WB[path] : undefined;
       if (inline != null) fig.innerHTML = inline;
       else {
         const res = await fetch(path);

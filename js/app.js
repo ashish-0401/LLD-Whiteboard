@@ -24,6 +24,7 @@ function loadError(el, err) {
     <p>${offline
       ? `This site reads its notes with <code>fetch</code>, and browsers block that on files opened directly. In the project folder run <code>python3 -m http.server</code> and open <code>http://localhost:8000</code>. On GitHub Pages this works as is.`
       : `The browser could not fetch a content file (${esc(err?.message || "network error")}). Check the connection and reload.`}</p>
+    <details><summary>Technical details</summary><pre style="white-space:pre-wrap;font-size:12px;color:var(--muted)">${esc(`${location.href}\n${navigator.userAgent}\n${err?.stack || ""}`)}</pre></details>
     <p><a class="btn" href="#/">Back to home</a></p></div></div>`;
 }
 
@@ -50,6 +51,9 @@ function plannedRow(p) {
 }
 
 function libraryFor(meta, cats) {
+  if (!Array.isArray(cats) || !Array.isArray(meta.guides)) {
+    throw new Error("guides.json has an unexpected shape: keys are " + Object.keys(meta || {}).join(", "));
+  }
   return cats.map(c => {
     const guides = meta.guides.filter(g => g.category === c.id);
     const planned = meta.planned.filter(p => p.category === c.id);
