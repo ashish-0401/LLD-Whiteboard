@@ -1,0 +1,1144 @@
+Start with Tic Tac Toe, then Sudoku, then work up through the levels in section 4. This doc gives you a repeatable method (section 2), one fully worked example (section 3), the problem ladder with real question statements (sections 4 to 7), and a one page sheet to reread before an interview (section 10).
+
+## 1. Start here: what changes when you move from DSA to LLD
+
+In a DSA round there is usually one best answer and you are graded on correctness and complexity. In an LLD round there are many valid answers, and you are graded on how your code is **organized** and how it **survives change**. The interviewer will almost always say "now add X" halfway through, and what they watch is whether X needs one new class or a rewrite of five.
+
+|  | DSA round | LLD round |
+| --- | --- | --- |
+| Goal | Find the right algorithm | Model a small real system as classes |
+| Judged on | Correct output, time and space | Class structure, readability, extensibility |
+| Output | One function | Several classes, interfaces, one working flow |
+| Typical start | Read the problem, pick a data structure | Ask questions, list requirements, name entities |
+| Mid-round twist | Tighter constraints | A new feature you must add without breaking old code |
+| Time | 30 to 45 min | 45 to 60 min |
+
+**What an interviewer actually scores**
+
+1. You **clarified requirements** before touching code, instead of guessing.
+2. Each class has **one clear job**, and the names say what it is.
+3. Relationships make sense: what **has** what, what **is** what, who calls whom.
+4. A new requirement lands as a **new class**, not as another `if/else` in an old one.
+5. The **main flow runs**: a small `main` or test that actually plays out a scenario.
+6. You noticed **edge cases** (invalid input, empty state, two threads at once).
+7. You **explained your choices** out loud, including what you left out on purpose.
+
+Notice that none of those is "used a design pattern". Patterns are a tool you reach for when you feel a specific pain, which is exactly how the patterns guide teaches them.
+
+### Why Tic Tac Toe comes before Sudoku
+
+Sudoku is a fine LLD question, but it is a bad **first** one. When you hear "Sudoku" you will want to spend 40 minutes on the backtracking solver, which is DSA you already know how to do, and skip the part you are here to practice. As an LLD problem, the solver is one small box in the design (a swappable `SolverStrategy`). The real questions are how you model the board, validate a move, track history for undo, and support different grid sizes.
+
+So the order is: **Tic Tac Toe first** (same grid shape, tiny rules, lets you learn the method on something you can hold in your head), then **Sudoku second**, where you reuse the Board idea and add validation, undo and the solver. Both are in the Level 1 bank below.
+
+## 2. The 7 step approach for any LLD problem
+
+This is the part DSA never taught you. Follow the steps in order, every time, until it becomes automatic. The time column assumes a 45 minute round.
+
+| Step | What you do | Minutes |
+| --- | --- | --- |
+| 1. Clarify | Ask questions, write the requirements down, fix the scope | 5 |
+| 2. Find entities | Pull the nouns out of the requirements, those become classes | 3 |
+| 3. Relationships | Decide who has what, who is what, who calls whom | 5 |
+| 4. Main flow | Write the public methods the outside world will call | 5 |
+| 5. Spot the change | Ask where new requirements will hurt, use a pattern only there | 4 |
+| 6. Code the core | Enums and interfaces first, then classes, then a `main` that runs a scenario | 15 |
+| 7. Extend and stress | Add the follow-up feature live, handle edge cases, mention concurrency | 8 |
+
+### Step 1. Clarify (do not skip this, it is half your score)
+
+Spend the first five minutes asking questions and writing the answers as a short bullet list on the board or in comments. If you start coding in minute one, you will design the wrong thing confidently.
+
+Questions that work on almost any problem:
+
+- **Who uses it?** One player, two, many users? An admin as well?
+- **What are the core actions?** List the 3 to 5 things the system must do. Everything else is out of scope.
+- **What can vary?** Different sizes, types, rules, payment methods? (This tells you where interfaces will go.)
+- **What are the failure cases?** Invalid input, full, empty, duplicate, expired?
+- **Is concurrency expected?** Say "I will assume single thread first and mention thread safety after", unless they say otherwise.
+- **Is there a UI or storage?** Almost always the answer is: no UI, in-memory only, just the classes.
+
+Then say the scope back: "So I am building X and Y, and not Z. Right?"
+
+### Step 2. Find the entities
+
+Write the requirements as sentences, then **underline the nouns**. Each noun is a candidate class. Throw away the ones that are only a property of another noun (a player's *name* is a field, not a class).
+
+> A **game** is played on a **board** by two **players**. Each player has a **symbol**. A player makes a **move** by choosing a **cell**.
+
+Candidates: `Game`, `Board`, `Player`, `Symbol` (an enum, since it is a fixed set), `Move`, `Cell`. Now the **verbs** become methods: *makes a move* is `Board.place(...)`, *checks winner* is a method too. This one trick gets you a reasonable first class list for nearly any problem.
+
+### Step 3. Decide the relationships
+
+For each pair of classes, ask one question:
+
+| Question | Relationship | In code |
+| --- | --- | --- |
+| Does A own or contain B? | has-a (composition) | B is a field in A |
+| Is A a kind of B? | is-a (inheritance) | `A extends B`, or `A implements B` |
+| Does A only use B briefly? | uses | B is a method parameter |
+
+Also note the **count**: a `Board` has many `Cell`s, a `Game` has exactly two `Player`s. Draw it as boxes and arrows. Keep it rough, it only needs to be clear enough that you can explain it.
+
+### Step 4. Write the main flow first
+
+Before any internals, write the small set of methods the outside world calls. This is your design's front door, and it forces you to decide who is in charge.
+
+```java
+Game game = new Game(player1, player2);
+game.makeMove(player1, 0, 0);   // returns result: OK, INVALID, WIN, DRAW
+game.getStatus();
+```
+
+One class (usually named after the whole system: `Game`, `ParkingLot`, `Library`) acts as the **coordinator**. It holds the entities and delegates. It must not contain all the logic itself, or you have built a God class.
+
+### Step 5. Spot where change will hurt
+
+Look at your list from step 1 under "what can vary". For each item ask: **if the interviewer says "now add another one", what do I edit?** If the answer is "an `if/else` inside an existing class", put an interface there. That is the whole pattern-picking process. The mapping from pain to pattern is in the design patterns guide (Strategy for swappable rules, State for lifecycle behavior, Observer for notifications, Factory for creation, and so on).
+
+A design with zero patterns and clean classes beats a design with four patterns glued on. Say "I would use Strategy here because pricing will change" and name the reason.
+
+### Step 6. Code the core
+
+Order matters, because it keeps you from getting stuck:
+
+1. **Enums and small data classes** (`Symbol`, `Move`, `Cell`). Easy, fast, builds momentum.
+2. **Interfaces** for the parts that vary.
+3. **Entity classes** with their own behavior (`Board.place`, `Board.isFull`).
+4. **The coordinator** (`Game`) that ties it together.
+5. **A `main`** that plays one scenario start to finish. If it does not run, nothing counts.
+
+Rules while coding: private fields, constructors that make valid objects, meaningful names, small methods, no copy pasted logic. Skip getters and setters you do not need, say "assume getters" and move on.
+
+### Step 7. Extend and stress
+
+Use the remaining minutes to show the design bends. Pick the most likely follow-up yourself ("if we add a bigger board...") and show which class changes. Then mention: invalid input handling, what happens when state is empty or full, and how you would make it thread safe (usually a lock around the coordinator's mutating methods). Section 8 has the common follow-up questions with short answers.
+
+### A layout that works for most problems
+
+| Layer | Contains | Example (Tic Tac Toe) |
+| --- | --- | --- |
+| Model | Plain data and its own rules | `Board`, `Cell`, `Player`, `Symbol` |
+| Logic | Rules that may vary, behind interfaces | `WinningRule`, `MoveValidator` |
+| Coordinator | Orchestrates the flow | `Game` |
+| Demo | A `main` that runs a scenario | `Main` |
+
+## 3. Worked example: Tic Tac Toe, from requirements to code
+
+Here is the 7 step method on a real problem, showing what you would say and write at each step. Attempt the problem blind first (section 9 explains how), then read this and compare, then redo it from a blank page the next day.
+
+**The question:** *Design a Tic Tac Toe game.*
+
+### Step 1. Clarify
+
+Questions to ask, with the answers you settle on:
+
+- Two players taking turns? **Yes.** Board size? **3x3 to start, but make size a parameter.**
+- How does someone win? **A full row, column or diagonal of the same symbol.**
+- Draw? **Board full and nobody won.**
+- Invalid moves? **Outside the board, cell taken, not your turn, game already over. Reject them and leave the game unchanged.**
+- UI, AI opponent, undo, scoreboard across games? **Out of scope.** I will mention how I would add them.
+
+### Steps 2 and 3. Entities and relationships
+
+Nouns from the requirements: game, board, player, symbol, move, cell, rule. `Symbol` and `GameStatus` are fixed sets, so they are enums. A cell is just "empty or one symbol", so it does not need its own class yet. The winning rule gets an interface, for a reason explained in step 5.
+
+<div class="diagram" data-diagram="tictactoe-classes" data-label="Tic Tac Toe class diagram: Game owns one Board, two Players and one WinningRule"></div>
+
+`Game` is the coordinator and holds everything. Arrows point from owner to the thing owned.
+
+### Step 4. Main flow
+
+The front door is one method: `Game.makeMove(player, row, col)`. It returns the game's status after the move. Everything else is behind it.
+
+### Step 5. Where will change hurt?
+
+The likely follow-up is "now support a bigger board, or 4 in a row". Winning is the rule most likely to change, so it goes behind the `WinningRule` interface (a Strategy). Board size is just a constructor argument. I deliberately did **not** make `Board` or `Player` interfaces, because nothing suggests they will have variants, and unneeded interfaces are noise.
+
+### Step 6. The code
+
+Enums and the small class first. They are quick, and they give you momentum.
+
+```java
+enum Symbol { X, O }
+enum GameStatus { IN_PROGRESS, WON, DRAW }
+
+class Player {
+    private final String name;
+    private final Symbol symbol;
+    Player(String name, Symbol symbol) { this.name = name; this.symbol = symbol; }
+    String getName() { return name; }
+    Symbol getSymbol() { return symbol; }
+}
+```
+
+Then the `Board`. It owns the grid and refuses bad placements. Note that `place` validates **before** changing anything, so a rejected move leaves the board untouched.
+
+```java
+class Board {
+    private final Symbol[][] cells;
+    private final int size;
+    private int filled = 0;
+
+    Board(int size) { this.size = size; this.cells = new Symbol[size][size]; }
+
+    int size() { return size; }
+    Symbol get(int row, int col) { return cells[row][col]; }
+    boolean isFull() { return filled == size * size; }
+
+    void place(int row, int col, Symbol s) {
+        if (row < 0 || row >= size || col < 0 || col >= size)
+            throw new IllegalArgumentException("Cell out of range: " + row + "," + col);
+        if (cells[row][col] != null)
+            throw new IllegalStateException("Cell already taken: " + row + "," + col);
+        cells[row][col] = s;
+        filled++;
+    }
+}
+```
+
+The rule interface and its first implementation. Here your DSA instinct helps: after a move, only the row, column and diagonals **through that cell** can have changed, so the check is O(n), not O(n squared).
+
+```java
+interface WinningRule {
+    boolean isWin(Board board, int lastRow, int lastCol, Symbol symbol);
+}
+
+class FullLineRule implements WinningRule {
+    public boolean isWin(Board b, int r, int c, Symbol s) {
+        int n = b.size();
+        boolean row = true, col = true, diag = (r == c), anti = (r + c == n - 1);
+        for (int i = 0; i < n; i++) {
+            if (b.get(r, i) != s) row = false;
+            if (b.get(i, c) != s) col = false;
+            if (diag && b.get(i, i) != s) diag = false;
+            if (anti && b.get(i, n - 1 - i) != s) anti = false;
+        }
+        return row || col || diag || anti;
+    }
+}
+```
+
+Finally the coordinator. It checks the turn and the status, delegates to the board and the rule, and updates its own state. It contains no grid logic and no winning logic.
+
+```java
+class Game {
+    private final Board board;
+    private final List<Player> players;
+    private final WinningRule rule;
+    private int turn = 0;
+    private GameStatus status = GameStatus.IN_PROGRESS;
+    private Player winner;
+
+    Game(int size, Player p1, Player p2, WinningRule rule) {
+        this.board = new Board(size);
+        this.players = List.of(p1, p2);
+        this.rule = rule;
+    }
+
+    GameStatus makeMove(Player p, int row, int col) {
+        if (status != GameStatus.IN_PROGRESS) throw new IllegalStateException("Game is over");
+        if (p != players.get(turn)) throw new IllegalStateException("Not " + p.getName() + "'s turn");
+
+        board.place(row, col, p.getSymbol());       // throws if invalid, state unchanged
+        if (rule.isWin(board, row, col, p.getSymbol())) {
+            status = GameStatus.WON; winner = p;
+        } else if (board.isFull()) {
+            status = GameStatus.DRAW;
+        } else {
+            turn = (turn + 1) % players.size();
+        }
+        return status;
+    }
+
+    GameStatus getStatus() { return status; }
+    Player getWinner() { return winner; }
+}
+```
+
+And the `main` that proves it runs. Never skip this part.
+
+```java
+Player a = new Player("Asha", Symbol.X), b = new Player("Ben", Symbol.O);
+Game g = new Game(3, a, b, new FullLineRule());
+
+g.makeMove(a, 0, 0);   // IN_PROGRESS
+g.makeMove(b, 1, 0);   // IN_PROGRESS
+g.makeMove(a, 1, 1);   // IN_PROGRESS
+g.makeMove(b, 2, 0);   // IN_PROGRESS
+g.makeMove(b, 0, 1);   // IllegalStateException: Not Ben's turn
+g.makeMove(a, 1, 1);   // IllegalStateException: Cell already taken: 1,1
+g.makeMove(a, 2, 2);   // WON  (diagonal)
+g.makeMove(b, 0, 2);   // IllegalStateException: Game is over
+```
+
+Final board after that sequence:
+
+```
+X . .
+O X .
+O . X
+```
+
+I ran this exact code on Java 21, including a full-board draw and an out-of-range move (`IllegalArgumentException: Cell out of range: 5,5`).
+
+### Step 7. Extend and stress
+
+The point of this step is to show the design bends. Be ready to say these, in order:
+
+| Follow-up | What changes | What does not |
+| --- | --- | --- |
+| Bigger board, 5x5 | `new Game(5, ...)` | Every class |
+| K in a row to win | A new `KInRowRule implements WinningRule`, passed to `Game` | `Game`, `Board`, `Player` |
+| Undo | Keep a stack of `Move` objects in `Game`, each able to reverse itself (Command pattern) | `Board` rules |
+| Computer opponent | `Player` gets a `MoveStrategy` that picks a cell (Strategy pattern) | `Game` flow |
+| Two threads calling `makeMove` | Make `makeMove` `synchronized`, since it reads and writes shared state | The logic inside |
+| Many games at once | A `GameManager` holding a map from id to `Game` | `Game` itself |
+
+**What to say out loud when you finish:** "The `Game` class only coordinates. Rules live behind an interface, so changing how you win is one new class. Invalid moves throw before any state changes, so the game cannot get into a half-updated state." That sentence alone covers three of the seven scoring points from section 1.
+
+## 4. Roadmap: easy to hard, learning patterns on the way
+
+Three levels, 18 problems. The ordering rule is simple: each level adds exactly **one new skill** to the one before, so you never face two unknowns at once.
+
+- **Level 1:** modeling only. Classes, relationships, validation. Patterns optional.
+- **Level 2:** one named pain per problem, so each one teaches one pattern. This is where [the design patterns guide](#/g/design-patterns) becomes real instead of theory.
+- **Level 3:** concurrency, data structures inside a design, and bigger models. Closest to real interview difficulty.
+
+If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java-oop-keywords) is the reference.
+
+### Level 1: modeling basics
+
+| # | Problem | What it teaches | Patterns you may use | Time |
+| --- | --- | --- | --- | --- |
+| 1 | Tic Tac Toe | The full 7 step method on a tiny problem | Strategy (win rule) | 2 hr |
+| 2 | Sudoku | Grid model, validation, undo, a solver as a swappable part | Strategy (solver), Command (undo) | 3 hr |
+| 3 | Snake and Ladder | Multiple entities, turn loop, configurable rules | Strategy (dice), Factory (board setup) | 3 hr |
+| 4 | Library Management | Many to many relationships, search, rules about who can borrow | Strategy (fine, search), Observer (due alerts) | 3 hr |
+| 5 | Parking Lot | The most asked classic: types, pricing, allocation | Strategy (fee, slot choice), Factory (vehicles) | 4 hr |
+
+### Level 2: one pattern per problem
+
+| # | Problem | The pain that picks the pattern | Pattern | Time |
+| --- | --- | --- | --- | --- |
+| 6 | Vending Machine | Behavior changes with status (idle, has coin, dispensing) | State | 3 hr |
+| 7 | Logger | Messages pass through levels and go to several sinks | Chain of Responsibility, Singleton | 3 hr |
+| 8 | Notification System | Many channels, many subscribers, retries | Observer, Strategy, Decorator | 4 hr |
+| 9 | Coffee Shop | Optional add-ons in any combination | Decorator, Builder | 3 hr |
+| 10 | Text Editor with Undo/Redo | Actions must be stored and reversed | Command, Memento | 4 hr |
+| 11 | ATM | State machine plus dispensing notes by denomination | State, Chain of Responsibility | 4 hr |
+| 12 | Splitwise | Several ways to split an expense | Strategy, Factory | 4 hr |
+
+### Level 3: concurrency and bigger models
+
+| # | Problem | What it adds | Pattern or skill | Time |
+| --- | --- | --- | --- | --- |
+| 13 | LRU Cache | A data structure inside a design, generics, thread safety | Strategy (eviction) | 3 hr |
+| 14 | Rate Limiter | Several algorithms behind one interface, concurrent counters | Strategy, locking | 4 hr |
+| 15 | Elevator System | State, scheduling, requests arriving at any time | State, Strategy | 5 hr |
+| 16 | BookMyShow | Seat locking so two people cannot book the same seat | Locking, Observer | 5 hr |
+| 17 | Chess | Polymorphic pieces, move validation, history | Template Method, Command | 5 hr |
+| 18 | Cab Booking | Matching riders to drivers, trip lifecycle | Strategy, State, Observer | 5 hr |
+
+Times are for solving it yourself, writing and running the code, and then reviewing. They are not interview time. In the room you get 45 minutes.
+
+### Suggested pace
+
+| Week | Do | Goal |
+| --- | --- | --- |
+| 1 | Problems 1 to 3 | Method feels natural. You stop starting with code. |
+| 2 | Problems 4 and 5, then redo problem 1 in 30 min | Relationships and the first real pattern choices |
+| 3 | Problems 6 to 9 | Patterns arrive from pain, not memory |
+| 4 | Problems 10 to 12 | Undo, state machines, and swappable rules feel routine |
+| 5 | Problems 13 to 15 | Concurrency basics: where a lock goes and why |
+| 6 | Problems 16 to 18, then two mock rounds under a 45 minute timer | Interview conditions |
+
+If you are short on time, the highest value subset is: **Tic Tac Toe, Parking Lot, Vending Machine, Logger, Splitwise, LRU Cache, Elevator, BookMyShow**. Those eight cover most of what gets asked.
+
+## 5. Level 1 question bank
+
+Each problem has the question as an interviewer would say it, the requirements you should **confirm** (these are the answers you would get if you asked), questions worth asking, and toggles you open only after your own first attempt. Try it blind first, even if you get it wrong. The struggle is the practice.
+
+### 5.1 Tic Tac Toe
+
+Solved step by step in section 3. Do not just reread it. Redo it from a blank page in 30 minutes, then add these variations one at a time:
+
+1. Make the board NxN and the win condition K in a row (a `KInRowRule`).
+2. Add undo for the last move.
+3. Add a computer player that picks a random free cell, without touching `Game`.
+4. Make it safe when two threads call `makeMove` at once.
+
+### 5.2 Sudoku
+
+**The question.** *Design a Sudoku game.*
+
+**Requirements to confirm**
+
+- A 9x9 grid made of nine 3x3 boxes. A puzzle starts with some cells **pre-filled and locked**.
+- The player places a digit 1 to 9 in an empty cell, or clears a cell they filled.
+- A digit may not repeat in its row, its column, or its 3x3 box. An invalid move is **rejected with a reason**.
+- The puzzle is solved when every cell is filled and valid.
+- Undo and redo of moves. A hint that reveals one correct cell.
+- Out of scope: generating new puzzles, a UI, a timer.
+
+**Questions worth asking:** Should invalid moves be rejected or accepted and highlighted? Do we need to support other sizes like 4x4 or 16x16? Does the puzzle always have a unique solution? Does the hint need a solver?
+
+<details><summary>Hint: entities and relationships</summary>
+
+`Game` (coordinator) has a `Board`. `Board` has a grid of `Cell`s. A `Cell` holds a value and a `locked` flag, which is why a `Cell` class is worth having here, unlike in Tic Tac Toe. A `Move` records the row, column, old value and new value. `MoveHistory` holds the undo and redo stacks. `SudokuSolver` is an interface.
+
+</details>
+
+<details><summary>Hint: where the patterns fit</summary>
+
+**Command** for undo and redo: each `Move` can `apply()` and `undo()` itself, and the history is two stacks of them. **Strategy** for the solver: `interface SudokuSolver { boolean solve(Board b); }` with a `BacktrackingSolver` first. The hint feature then just solves a copy of the board and reveals one cell. Validation can be a separate `MoveValidator` if the rules might change.
+
+</details>
+
+<details><summary>Hint: the DSA part you already know</summary>
+
+Checking "does this digit repeat" by scanning is O(9) per move, which is fine. For the solver, keep three arrays of sets or bitmasks (one per row, column and box) so each check is O(1). Do not spend more than 10 minutes here in an interview. The solver is one box in the design.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Support 4x4 and 16x16. (Box size is the square root of the grid size. Make size a constructor argument and compute the box.)
+- Generate puzzles by difficulty. (A `PuzzleGenerator` with a difficulty enum that controls how many cells you blank out. Builder or Factory.)
+- Save and resume a game. (Snapshot the board, Memento.)
+- Reject a puzzle that has no solution or more than one.
+- Two players race to finish the same puzzle.
+
+</details>
+
+### 5.3 Snake and Ladder
+
+**The question.** *Design Snake and Ladder for N players on a 10x10 board.*
+
+**Requirements to confirm**
+
+- Cells are numbered 1 to 100. Every player starts off the board at 0.
+- Players take turns in a fixed order. On a turn, roll a die (1 to 6) and move that many cells.
+- If you land on a **snake's head**, you slide to its tail. If you land on a **ladder's bottom**, you climb to its top.
+- You must land **exactly** on 100 to win. If the roll would overshoot, you stay put.
+- The first player to reach 100 wins. Snakes and ladders are given as input and must be valid: a snake goes down, a ladder goes up, and no cell has two of them.
+
+**Questions worth asking:** Exact landing or overshoot allowed? One die or two? Does the game continue to rank everyone, or stop at the first winner? Can a ladder's top be a snake's head?
+
+<details><summary>Hint: entities and relationships</summary>
+
+`Game` has a `Board`, a queue of `Player`s and a `Dice`. `Board` has a size and one map from "start cell" to "end cell" holding **both** snakes and ladders, since they behave the same way (a jump). `Player` has a name and a position. A queue (`Deque<Player>`) gives you the turn order for free: poll from the front, play, add to the back.
+
+</details>
+
+<details><summary>Hint: where the patterns fit</summary>
+
+**Strategy** for `Dice`: a normal random die for the game, and a fixed-sequence die for tests. That is also your answer to "how do you test random behavior". An overshoot rule can be another Strategy if the interviewer wants both versions.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Use two dice. Roll again on a six. (Dice implementation changes, nothing else.)
+- Continue until every player finishes and print rankings.
+- Different board sizes and a random board generator that never creates a cycle.
+- A "killer snake" that sends you back to 0. (A new kind of jump, so check that your jump model is not hard coded to snakes and ladders.)
+
+</details>
+
+### 5.4 Library Management System
+
+**The question.** *Design a library where members borrow and return books.*
+
+**Requirements to confirm**
+
+- The library holds books. A book (title, author, ISBN) can have **several physical copies**.
+- A member can borrow up to 5 copies at a time, for 14 days.
+- A late return costs a fine per day late.
+- Members can search by title, author or ISBN.
+- If every copy of a book is out, a member can **reserve** it and is notified when a copy is returned.
+
+**Questions worth asking:** One branch or many? Different limits for students and staff? Are there e-books with no physical copy? Is the fine rate fixed?
+
+<details><summary>Hint: entities and relationships</summary>
+
+The key insight: `Book` (the title) and `BookCopy` (one physical item with its own id and status) are **different classes**. A `Loan` connects one `Member` to one `BookCopy` with a borrow date and a due date. A `Reservation` connects a `Member` to a `Book`. `Library` is the coordinator with `borrow`, `returnCopy`, `reserve` and `search`.
+
+</details>
+
+<details><summary>Hint: where the patterns fit</summary>
+
+**Strategy** for fine calculation (flat per day, or growing per week) and for borrowing limits per member type. **Observer** for reservations: when a copy is returned, the library notifies the first waiting member. Search can be a `SearchStrategy` per field, or one `Predicate`.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Several branches, with transfers between them.
+- A member type with a different limit and loan period (no `if (member.type == ...)`).
+- A report of all overdue loans.
+- A member with unpaid fines cannot borrow.
+
+</details>
+
+### 5.5 Parking Lot
+
+**The question.** *Design a parking lot.* This is the most commonly asked LLD problem, so spend the most effort on it.
+
+**Requirements to confirm**
+
+- Several floors. Each floor has slots of different sizes (motorcycle, compact, large).
+- Vehicles come in types (motorcycle, car, truck). A vehicle may only use a slot big enough for it.
+- At the entry gate, the system allocates a free slot and issues a **ticket**.
+- At the exit gate, the ticket is scanned, the **fee** is computed from the duration and vehicle type, the payment is taken and the slot is freed.
+- If no slot is free, the entry is refused with a clear message.
+- The lot can show free slots per floor.
+
+**Questions worth asking:** How is the fee calculated, hourly, flat, tiered? How do we choose among free slots (first free, nearest to entry)? Multiple entrances at once? Do we need to support electric charging slots? Reservations?
+
+<details><summary>Hint: entities and relationships</summary>
+
+`ParkingLot` has `Floor`s, a floor has `Slot`s, each slot has a type and knows whether it is free. `Vehicle` has a plate number and a type. `Ticket` links a vehicle, a slot, and an entry time. `ParkingLot` has `park(vehicle)` returning a `Ticket`, and `exit(ticket)` returning a fee.
+
+</details>
+
+<details><summary>Hint: where the patterns fit</summary>
+
+**Strategy** twice: `SlotAllocationStrategy` (first free, nearest to entrance, lowest floor) and `FeeStrategy` (hourly, flat, per vehicle type). Those are the two things an interviewer will ask you to change. **Factory** to build vehicles or tickets from a type. **Singleton** for the lot itself is common in answers, but a plain object passed where needed is easier to test, so say that out loud.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Two cars arrive at the same instant. How do you stop both getting the same slot? (Allocation must be atomic, so lock the allocation step or use a concurrent structure.)
+- Add electric vehicle charging slots with a different fee.
+- Add monthly pass holders who skip the fee.
+- Display boards at each floor that update when slots free up. (Observer.)
+
+</details>
+
+## 6. Level 2 question bank
+
+Same format as Level 1, with one change: the **pattern is hidden** inside the toggle. Before you open it, find the pain yourself: "what here will change, and what would I have to edit when it does?" Then check your answer. The patterns guide has the full explanation of each pattern.
+
+### 6.1 Vending Machine
+
+**The question.** *Design a vending machine.*
+
+**Requirements to confirm**
+
+- The machine holds products in slots, each with a code, price and quantity.
+- A user inserts coins or notes, selects a product code, and receives the product and change.
+- It rejects the selection if the money is not enough, or if the product is sold out.
+- The user can cancel before dispensing and get the money back.
+- An admin can restock.
+
+**Questions worth asking:** Which coins and notes? Can the machine run out of change? Card payments? What if the user selects before paying?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The machine reacts to the same button differently depending on where it is in its cycle: pressing "select" before inserting money means "insert money first", after inserting means "dispense". Without a pattern you get an `if (state == ...)` ladder in every method. That is **State**: one class per state (`IdleState`, `HasMoneyState`, `DispensingState`, `OutOfStockState`), each deciding what an action means and which state comes next. `VendingMachine` forwards every call to its current state. `Inventory` is a separate class so the machine does not know about slots.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Add a new state (maintenance mode). It should be one new class.
+- Return change using the fewest coins. (A small Strategy for the change algorithm.)
+- Add card payment alongside cash. (Payment as an interface.)
+- Two users cannot use it at once, but an admin restocking and a user buying could clash. (A lock.)
+
+</details>
+
+### 6.2 Logger
+
+**The question.** *Design a logging library.*
+
+**Requirements to confirm**
+
+- Log levels: DEBUG, INFO, WARN, ERROR. A logger has a minimum level and ignores anything below it.
+- Messages can go to several destinations: console, file, and later a remote service.
+- Each message has a timestamp, level, and text, formatted consistently.
+- One logger is shared across the application.
+
+**Questions worth asking:** Can different destinations have different minimum levels? Does it need to be thread safe? Async writing?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Two separate pains. (1) A message must be handled by every appender that cares about its level: **Chain of Responsibility**, with a handler per level that prints and optionally passes the message along. (2) There must be exactly one logger: **Singleton** (holder idiom or enum). Destinations are an `Appender` interface (**Strategy**), and the format is a `Formatter` interface. Mention that real libraries like Log4j do all of this.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Add a Slack appender without editing the logger.
+- Thread safety: two threads writing to the same file.
+- Do not block the caller. (A queue and a background writer thread.)
+- Change the minimum level at runtime.
+
+</details>
+
+### 6.3 Notification System
+
+**The question.** *Design a system that sends notifications to users by email, SMS and push.*
+
+**Requirements to confirm**
+
+- Several channels. A user chooses which channels they want.
+- A system event (order shipped, payment failed) triggers a notification to interested users.
+- New channels must be easy to add.
+- Failed sends are retried up to 3 times.
+
+**Questions worth asking:** Templates per event? Scheduling for later? Rate limiting per user? Is delivery guaranteed?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Three pains, three patterns. Many unknown listeners for one event: **Observer** (users or channels subscribe to an event type). Many ways to send: **Strategy** or **Factory**, a `NotificationChannel` interface with `EmailChannel`, `SmsChannel`, `PushChannel`. Optional extras around sending (retry, logging, rate limit): **Decorator**, where `RetryingChannel` wraps any channel and retries on failure.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Add WhatsApp. (One new channel class.)
+- Add a per-user limit of 5 notifications an hour. (Another decorator.)
+- Priority notifications that skip the queue.
+- Make sending asynchronous.
+
+</details>
+
+### 6.4 Coffee Shop
+
+**The question.** *Design a coffee ordering system where drinks can have add-ons.*
+
+**Requirements to confirm**
+
+- Base drinks (espresso, latte, tea) with different prices.
+- Add-ons (milk, sugar, caramel, whipped cream), any number, any combination, each with its own price.
+- An order shows a description and a total price.
+- Prices and add-ons change often.
+
+**Questions worth asking:** Can the same add-on be applied twice? Sizes? Discounts?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+With 4 add-ons, subclassing gives 16 combinations and doubles with every new add-on. That is **Decorator**: each add-on wraps a `Coffee`, implements `Coffee` and adds its own price. If the interviewer instead emphasizes building a complex order with many optional parts (size, milk type, shots), use **Builder** for the order object. You can combine them: Builder picks base and size, Decorators add toppings.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- A "happy hour" discount that applies to the whole order. (Another decorator, or a pricing Strategy.)
+- Remove an add-on from an existing order. (Why Decorator makes this awkward, and what you would do instead.)
+- Add sizes that change base price.
+
+</details>
+
+### 6.5 Text Editor with Undo and Redo
+
+**The question.** *Design a simple text editor with insert, delete, undo and redo.*
+
+**Requirements to confirm**
+
+- The document is text. Operations: insert text at a position, delete a range.
+- Undo reverses the last operation. Redo re-applies the last undone operation.
+- A new operation after an undo clears the redo history.
+- Support at least 100 undo steps.
+
+**Questions worth asking:** Cursor and selection? Copy and paste? Multiple documents? Is memory a concern for long histories?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+You need to store, replay and reverse actions, which means turning actions into objects. That is **Command**: `InsertCommand` and `DeleteCommand` each implement `execute()` and `undo()`. A `History` holds two stacks, undo and redo. Each command stores what it needs to reverse itself (the deleted text, the position). If the interviewer pushes on memory, mention **Memento**: store full snapshots every N operations instead of per-operation commands.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Group several keystrokes into one undo step. (A composite command.)
+- Add "replace all" so it undoes as one step.
+- Limit history size.
+- Collaborative editing, where two users edit the same document. (Say it is a different, much harder problem and name why.)
+
+</details>
+
+### 6.6 ATM
+
+**The question.** *Design an ATM.*
+
+**Requirements to confirm**
+
+- A user inserts a card, enters a PIN, and picks an action: check balance, withdraw, deposit.
+- Three wrong PINs blocks the card.
+- Withdrawals are paid in notes (2000, 500, 100). The ATM has limited notes of each kind and can run out.
+- The bank account is checked and debited. A withdrawal is rejected if there are insufficient funds or notes.
+
+**Questions worth asking:** Daily withdrawal limit? Receipts? What if the ATM crashes mid-withdrawal?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Two patterns, and the combination is the classic answer. The ATM has a lifecycle (no card, card inserted, PIN verified, choosing an action): **State**. Dispensing notes is a chain: try 2000s, pass the remainder to the 500 handler, then 100s: **Chain of Responsibility**, one handler per denomination. The bank is a separate `BankService` interface so the ATM does not know how accounts are stored.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Add a 200 rupee note. (One new handler in the chain.)
+- Handle a withdrawal the machine cannot make exactly, like 150 with no 50s.
+- A crash after debiting the account but before dispensing. (Mention transactions and rollback.)
+
+</details>
+
+### 6.7 Splitwise
+
+**The question.** *Design an expense sharing app.*
+
+**Requirements to confirm**
+
+- Users add an expense paid by one person and shared by several.
+- Split types: equal, exact amounts, and percentages.
+- The app tracks who owes whom, and can show a user's balances.
+- Users can settle up.
+
+**Questions worth asking:** Groups? Simplifying debts (A owes B, B owes C)? Currencies? Rounding of uneven splits?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Three split types and likely more later: **Strategy**, `interface SplitStrategy { List<Share> split(double amount, List<User> users, ...) }` with equal, exact and percent implementations, and a **Factory** that picks the right one from a type. Balances are a map from user to a map of user to amount owed. Validate that exact amounts add up to the total and percentages add up to 100.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Debt simplification, to minimize the number of payments. (The DSA part: net balances, then match the largest creditor with the largest debtor.)
+- Notify users when an expense is added. (Observer.)
+- Rounding: 100 split three ways.
+- Expenses with several payers.
+
+</details>
+
+## 7. Level 3 question bank
+
+These add concurrency and bigger models. Before you start, read the checklist below. Almost every Level 3 follow-up is one of these four questions.
+
+**The concurrency checklist.** For any shared state, ask:
+
+1. **What is shared?** (the cache map, the seat table, the counter, the elevator queue)
+2. **Who can touch it at the same time?** (two users, two requests, a timer thread)
+3. **What is the smallest step that must happen as one unit?** (check a seat is free **and** mark it taken)
+4. **How do I make that step atomic?** (`synchronized` on a method or block, a `ReentrantLock`, or an atomic or concurrent class like `AtomicInteger` and `ConcurrentHashMap`)
+
+The classic bug is a **check-then-act** race: two threads both see "free", both proceed, both book. The fix is to make the check and the act one atomic step. In an interview, first design it single threaded and correct, then say where the lock goes.
+
+### 7.1 LRU Cache
+
+**The question.** *Design an LRU cache with a fixed capacity.*
+
+**Requirements to confirm**
+
+- `get(key)` returns the value or nothing, and marks the key as most recently used.
+- `put(key, value)` inserts or updates. If the cache is full, it evicts the **least recently used** entry first.
+- Both operations run in O(1).
+- It works for any key and value types (generics).
+
+**Questions worth asking:** Thread safe? Should eviction policy be swappable (LRU now, LFU later)? Expiry times per entry?
+
+<details><summary>Hint: the data structure and the design</summary>
+
+O(1) for both needs a **HashMap** (key to node, for lookup) plus a **doubly linked list** (order of use, for move to front and evict from the back). Write your own with a `Node<K,V>` class and two sentinel nodes (head and tail) to avoid null checks. Then say that in real Java `LinkedHashMap` with `accessOrder = true` and an overridden `removeEldestEntry` does this in a few lines, but interviewers usually want the manual version.
+
+For the design part, put eviction behind `interface EvictionPolicy<K> { void keyAccessed(K k); K evict(); }`, with `LruPolicy` first. That is **Strategy**, and it makes "now add LFU" a new class.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Make it thread safe. (Simplest: `synchronized` on `get` and `put`, since `get` also mutates the order. Better under heavy load: lock striping, or say it is a trade off.)
+- Add a time to live per entry.
+- Swap LRU for LFU.
+- Add a write through to a database.
+
+</details>
+
+### 7.2 Rate Limiter
+
+**The question.** *Design a rate limiter that allows at most N requests per user per time window.*
+
+**Requirements to confirm**
+
+- `allow(userId)` returns true or false.
+- Limits are configured per user or per API (for example 100 per minute).
+- It must be accurate under concurrent requests.
+
+**Questions worth asking:** Which algorithm (fixed window, sliding window, token bucket)? Single machine or distributed? Different limits per user tier?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Several algorithms with the same job is **Strategy**: `interface RateLimiter { boolean allow(String userId); }` with `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`. Know the trade offs: fixed window is simplest but allows a burst of double the limit at a window boundary, sliding window is accurate but stores timestamps, token bucket allows controlled bursts and is the most commonly used. Keep a `ConcurrentHashMap<String, Bucket>` of per user state. The check-then-act race is the main trap, so the update of a bucket must be atomic (synchronize on the bucket, not on the whole limiter).
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Make it work across several servers. (State moves to a shared store like Redis. Say that you would use atomic operations there too.)
+- Different limits per tier, without `if (tier == ...)`.
+- Clean up users who have not called in a while, so memory does not grow forever.
+
+</details>
+
+### 7.3 Elevator System
+
+**The question.** *Design an elevator system for a building.*
+
+**Requirements to confirm**
+
+- A building with F floors and E elevators.
+- Outside call: a person on floor 5 presses "up" or "down". Inside call: a person presses a destination floor.
+- The system assigns an elevator to an outside call.
+- An elevator moves up or down, stops at requested floors on its way, and opens its doors.
+
+**Questions worth asking:** How is an elevator chosen (nearest, least busy)? Capacity limits? Do we simulate time or just model the state? Priority floors, maintenance mode?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Two pains. An elevator's behavior depends on its status (idle, moving up, moving down, doors open, out of service): **State**. Choosing which elevator gets a call is a rule that will change: **Strategy**, `interface DispatchStrategy { Elevator pick(List<Elevator> elevators, Request r); }`. Each elevator keeps its own sorted set of floors to visit in its current direction (the SCAN idea from disk scheduling, so you already know it). `ElevatorController` coordinates and `Request` is a small class with floor and direction. Add **Observer** for floor displays.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Change dispatch to "least loaded". (A new strategy class.)
+- Add an express elevator that skips floors.
+- Requests arriving from several threads. (The controller's request queue must be thread safe, and each elevator has its own thread or is stepped by a clock.)
+- Weight limit.
+
+</details>
+
+### 7.4 BookMyShow (movie ticket booking)
+
+**The question.** *Design a movie ticket booking system.*
+
+**Requirements to confirm**
+
+- Cities have theatres, theatres have screens, screens run shows (a movie at a time), shows have seats.
+- A user searches shows by movie and city, picks seats, and pays.
+- Two users must **never** book the same seat for the same show.
+- Selected seats are held for a few minutes while the user pays, and released if payment does not complete.
+
+**Questions worth asking:** Seat categories and prices? Cancellation and refunds? Does the hold timeout matter? Payment as a black box?
+
+<details><summary>Hint: the data model and the hard part</summary>
+
+Model: `Movie`, `Theatre`, `Screen`, `Show` (movie plus screen plus time), `ShowSeat` (a seat **for one show**, with a status of available, locked or booked), `Booking`, `Payment`. Notice that `Seat` (physical) and `ShowSeat` (status in one show) are different, like Book and BookCopy in the library problem.
+
+The hard part is the race. Locking seats is check-then-act: "if all chosen seats are available, mark them locked". Do it atomically per show (synchronize on the show, or lock per seat in a fixed order to avoid deadlock). Locked seats carry an expiry time. A scheduled task, or a check at read time, releases expired locks. Payment success turns locked into booked, failure or timeout turns locked back into available.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Two users select the same seat at the same moment. Walk through exactly what happens.
+- Why lock seats in a consistent order? (Two users each wanting seats A and B in opposite order would otherwise deadlock.)
+- Different pricing by seat type or time. (Strategy.)
+- Notify the user when a booking is confirmed. (Observer.)
+
+</details>
+
+### 7.5 Chess
+
+**The question.** *Design a two player chess game.*
+
+**Requirements to confirm**
+
+- An 8x8 board, two players, white moves first, standard pieces.
+- Each piece type moves differently. A move is invalid if the path is blocked, it captures your own piece, or it leaves your own king in check.
+- Detect check and checkmate. Record the move history.
+- Out of scope: a computer opponent, a UI, castling and en passant (mention them, then skip).
+
+**Questions worth asking:** Which special moves are required? Do we need undo? Timers?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Pieces are the textbook case for **polymorphism**: an abstract `Piece` with `abstract List<Move> possibleMoves(Board b)`, and `Rook`, `Bishop`, `Knight` and so on override it. The board never asks "what kind of piece is this?". Shared logic such as "slide in a direction until blocked" lives in the abstract parent (rook, bishop and queen reuse it, a small **Template Method**). Move history is a list of `Move` objects, and **Command** gives you undo.
+
+Be explicit about the hard rule: legality means "after the move, my king is not attacked", so validate by simulating the move.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Add castling and en passant. (They need extra state, such as whether a piece has moved. Show where that state lives.)
+- Undo and redo.
+- Computer player. (`Player` with a move strategy.)
+- Chess variants with different pieces. (Why the polymorphic piece design pays off.)
+
+</details>
+
+### 7.6 Cab Booking (Uber style)
+
+**The question.** *Design a cab booking system.*
+
+**Requirements to confirm**
+
+- Riders request a trip with a pickup and drop location. Drivers are online or offline and have a location.
+- The system matches the rider to a nearby available driver.
+- A trip goes through states: requested, accepted, in progress, completed, cancelled.
+- The fare is calculated at the end, based on distance and time.
+
+**Questions worth asking:** How is a driver matched (nearest, highest rated)? What if the driver rejects or does not answer? Surge pricing? Different cab types?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Three things that will change, three patterns. Matching rule: **Strategy** (`DriverMatchingStrategy`). Fare rule, including surge and cab types: **Strategy** (`FareStrategy`). The trip's lifecycle: **State**. Status updates to rider and driver apps: **Observer**. Entities: `Rider`, `Driver`, `Cab`, `Trip`, `Location`, and a `TripService` as the coordinator. The concurrency trap is the same as booking: a driver must not be assigned to two trips, so claiming a driver is an atomic step.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- The driver rejects. Re-match to the next best driver, excluding that one.
+- Add surge pricing without editing the trip code.
+- Find nearby drivers fast. (The DSA part: a spatial index such as a grid or geohash, instead of scanning all drivers.)
+- Scheduled rides for later.
+
+</details>
+
+## 8. Follow-up questions interviewers ask on any design
+
+After you present a design, expect questions that have nothing to do with the specific problem. These come up almost every time, so have short answers ready. Cover the answer, say yours aloud, then open the toggle.
+
+### SOLID in one table
+
+Interviewers often ask for these by name. Know the one line and one example for each.
+
+| Letter | Principle | One line | Example |
+| --- | --- | --- | --- |
+| S | Single Responsibility | A class has one reason to change | `Game` coordinates, `Board` stores, `WinningRule` decides. Not one class doing all three. |
+| O | Open/Closed | Add behavior by adding a class, not by editing old ones | New win rule is a new `WinningRule`, `Game` is untouched |
+| L | Liskov Substitution | A subclass must work anywhere its parent is expected | A `Penguin` that throws from `fly()` breaks code expecting any `Bird` to fly, so do not make it extend a flying bird |
+| I | Interface Segregation | Many small interfaces beat one fat one | `Flyer` and `Swimmer`, not one `Animal` interface with both methods forced on everyone |
+| D | Dependency Inversion | Depend on interfaces, not concrete classes | `Game` holds a `WinningRule`, not a `FullLineRule` |
+
+### Questions and model answers
+
+<details><summary>1. How do you decide whether something is a class or just a field?</summary>
+
+It is a class if it has its own behavior, or several fields that belong together, or is likely to have variants. A player's name is a field. A `Cell` is a class in Sudoku (value plus locked flag) but not in Tic Tac Toe (just empty or a symbol). Start simple and promote a field to a class when it earns it.
+
+</details>
+
+<details><summary>2. Why did you make this an interface, and that one not?</summary>
+
+I put an interface where I expect more than one implementation or where the rule is likely to change, such as the winning rule or the fee calculation. I did not add interfaces for things with one obvious form, such as `Player`, because it adds files and indirection with no benefit. I can add one the day a second variant appears.
+
+</details>
+
+<details><summary>3. How would you test this design?</summary>
+
+Because dependencies come in through the constructor and sit behind interfaces, I can replace them with fakes. A `Dice` that returns a fixed sequence makes Snake and Ladder deterministic. An in-memory repository replaces the database. Each class is tested alone (board placement, a single win rule), then one test plays a whole game through the coordinator.
+
+</details>
+
+<details><summary>4. How would you make it thread safe?</summary>
+
+First find the shared mutable state. Then find the smallest step that must be atomic (check and update together) and protect only that, with `synchronized`, a `ReentrantLock`, or concurrent classes like `ConcurrentHashMap` and `AtomicInteger`. Prefer immutable objects where possible, since they need no locks. Lock as narrowly as you can (per game or per seat, not one global lock), and always take multiple locks in the same order to avoid deadlock.
+
+</details>
+
+<details><summary>5. Exceptions or return codes for invalid input?</summary>
+
+I validate at the boundary and throw a clear exception for programmer errors and truly invalid requests (`IllegalArgumentException` for a bad argument, `IllegalStateException` for a call in the wrong state), and make sure a rejected operation leaves state unchanged. For an expected outcome that is part of normal flow, such as "cannot book, sold out", a result object or enum is cleaner than an exception.
+
+</details>
+
+<details><summary>6. How would you store this in a database?</summary>
+
+Add a `Repository` interface (`save`, `findById`) for each entity that needs storing, with an in-memory implementation now. The domain classes do not know about the database, so swapping to SQL is one new class that implements the interface. That is Dependency Inversion in practice.
+
+</details>
+
+<details><summary>7. Why not just use inheritance here?</summary>
+
+Inheritance ties the child to the parent's internals and gives you only one parent. Composition (holding an interface in a field) lets you swap behavior at runtime and combine behaviors freely. I use inheritance only for a true is-a relationship with shared state, like chess pieces, and composition otherwise.
+
+</details>
+
+<details><summary>8. What is wrong with a Singleton?</summary>
+
+It is global state: hard to test because you cannot swap it, it hides dependencies, and it needs care under multiple threads. I use it only when there truly must be one instance, such as a logger. Otherwise I create one object and pass it where needed, which gives the same single instance without the downsides.
+
+</details>
+
+<details><summary>9. How do you avoid a God class?</summary>
+
+If a class has many unrelated methods, or I need to scroll to read it, or every new feature edits it, it is doing too much. I ask: what are the separate reasons this class would change? Each reason becomes its own class, and the original just coordinates by delegating.
+
+</details>
+
+<details><summary>10. Why make objects immutable?</summary>
+
+An object that cannot change after construction cannot be left half updated, is safe to share between threads without locks, and is simpler to reason about. Value objects such as `Move`, `Money` and `Location` should be immutable, and records in Java 16+ make this one line.
+
+</details>
+
+<details><summary>11. How does it scale to millions of users?</summary>
+
+This is the boundary with system design, so answer briefly. In-memory state moves to a database or cache, the service is stateless so you can run many copies behind a load balancer, and shared counters or locks move to a shared store. Say that you designed the class level here and would take the scaling conversation in a system design round. Do not try to redesign the whole thing.
+
+</details>
+
+<details><summary>12. What trade off did you make, and what would you do with more time?</summary>
+
+Name one real one. Example: "I kept everything in memory and single threaded to keep the model clear. With more time I would add locking around `makeMove`, a repository for persistence, and tests for the winning rule." Naming your own gaps calmly is a strong signal.
+
+</details>
+
+<details><summary>13. A new requirement arrives. Walk me through what changes.</summary>
+
+Name the exact class, and show that it is a new class or one small edit. Good: "A new payment method is one new class implementing `PaymentStrategy`. Nothing existing changes." Bad: "I would add another `else if` to `checkout`." This is the single most important skill in the round.
+
+</details>
+
+<details><summary>14. Find the weak spots in your own design.</summary>
+
+Check for: a class with too many jobs, an `if` or `switch` on a type that should be polymorphism, public fields, a method that takes six parameters, two classes that know each other's internals, and state you can put into an invalid combination. Pointing these out yourself, with the fix, shows maturity.
+
+</details>
+
+## 9. How to practice each problem
+
+You have only done DSA, where you read a solution if you are stuck. LLD works the other way around: **you learn the most from the attempt you get wrong**. This loop is what makes a problem count.
+
+### Your first session, starting today with Tic Tac Toe
+
+Read only sections 1 and 2 first. Then **do not read section 3**. Open an editor, set a 45 minute timer, and attempt Tic Tac Toe blind using the 7 steps. Only after the timer ends, read section 3 and compare. The gaps you find are exactly what you came to learn. Then redo it from scratch the next day.
+
+### The loop, for every problem
+
+| Step | What you do | Time |
+| --- | --- | --- |
+| 1. Blind attempt | Timer on. Write requirements, entities, relationships and the main flow as comments, then code. No peeking at hints. | 45 min |
+| 2. Make it run | Write a `main` that plays a scenario. If it does not compile or run, the attempt is not finished. | 10 min |
+| 3. Self review | Go through the checklist below and fix what you find. | 10 min |
+| 4. Compare | Open the hints and follow-ups. Write down what you missed. | 15 min |
+| 5. Get a review | Paste your design and code into the chat and ask for a review (format below). | 10 min |
+| 6. Redo cold | Three days later, redo the same problem from scratch in 30 minutes. A week later, once more. | 30 min |
+
+Step 6 is the one people skip and the one that matters most. A design you can reproduce from a blank page in 30 minutes is a design you will produce in an interview.
+
+### Self review checklist
+
+This maps to the seven things the interviewer scores (section 1). Tick each one honestly.
+
+- [ ] I wrote down requirements and scope **before** coding.
+- [ ] Every class has one job, and I can say it in one sentence.
+- [ ] Fields are `private`. Objects cannot be created in an invalid state.
+- [ ] There is no `if/else` or `switch` on a type that could be polymorphism.
+- [ ] I put an interface where change is likely, and nowhere else.
+- [ ] A rejected operation leaves state unchanged.
+- [ ] My `main` runs a real scenario, including a failure case.
+- [ ] I can name the exact class that changes for each likely follow-up.
+- [ ] I know where a lock would go if two threads used this.
+
+### What to send for a review
+
+Paste your work into the chat in this shape (Java comment blocks are fine, it keeps everything in one message):
+
+```java
+// PROBLEM: Tic Tac Toe
+// TIME TAKEN: 50 min
+
+// REQUIREMENTS I ASSUMED
+// - ...
+
+// CLASSES AND RELATIONSHIPS
+// Game has Board, 2 Players, WinningRule
+// ...
+
+// MAIN FLOW
+// game.makeMove(player, row, col) -> GameStatus
+
+// CODE
+// (your classes here)
+
+// WHAT I AM UNSURE ABOUT
+// - Should Cell be a class?
+```
+
+I will review it on structure, naming, extensibility, bugs and edge cases, give you a rating out of 10 with the main reasons, and list the specific changes that would raise it. Then you redo the weak part and send it again. That exercise, review, iterate cycle is the fastest way through this plan.
+
+### Keep a pattern log
+
+After each problem write one line: **the pain, then the pattern**. For example: "Vending machine: behavior depends on status, so State." Reread the log before interviews. It trains you to recognize pain, which is the actual skill. Naming a pattern without naming the pain it fixes is the most common way candidates sound like they memorized things.
+
+## 10. One page revision sheet
+
+Read this in the 15 minutes before an interview. Everything else in the doc is where these lines come from.
+
+### The method
+
+1. **Clarify** (5 min). Ask who uses it, the 3 to 5 core actions, what can vary, the failure cases. Say the scope back.
+2. **Entities** (3 min). Underline nouns, they are classes. Fixed sets are enums. Verbs are methods.
+3. **Relationships** (5 min). Has-a is a field, is-a is `extends` or `implements`. Note the counts.
+4. **Main flow** (5 min). Write the few methods the outside world calls. One coordinator class.
+5. **Spot the change** (4 min). "If they say add another X, what do I edit?" If it is an `if/else`, put an interface there.
+6. **Code** (15 min). Enums, small classes, interfaces, entities, coordinator, then a `main` that runs.
+7. **Extend and stress** (8 min). Add the follow-up live. Edge cases. Where a lock goes.
+
+### The first two minutes, as a script
+
+> "Before I design, let me confirm the scope. Who uses this, and what are the core actions? I will assume in memory storage, no UI, single threaded first, and I will talk about thread safety at the end. What should I treat as most likely to change?"
+
+Then write the requirements as a short list and read them back.
+
+### Pain to pattern
+
+| The pain you notice | Pattern |
+| --- | --- |
+| An `if/else` choosing *how* to compute something | Strategy |
+| Behavior changes depending on status or stage | State |
+| Many things must react when one thing happens | Observer |
+| The class to create depends on a runtime value | Factory |
+| A constructor with many optional parameters | Builder |
+| Optional add-ons in any combination | Decorator |
+| Actions must be stored, queued or undone | Command |
+| A request passes through several possible handlers | Chain of Responsibility |
+| Same skeleton, a few steps differ | Template Method |
+| A tree where items and groups are treated alike | Composite |
+| An existing class has the wrong interface | Adapter |
+| Exactly one instance must exist | Singleton |
+
+Always say the pain first, then the pattern.
+
+### Java reminders
+
+- `static`: one copy on the class, no `this`. `final`: cannot be reassigned, overridden or extended. `abstract`: unfinished on purpose.
+- Interface for a capability (can do), abstract class for shared state (is a kind of). A class extends one, implements many.
+- Overload is picked at compile time, override at run time. Fields and static methods follow the declared type.
+- Override `equals` and `hashCode` together. Compare objects with `equals`, not `==`.
+- Fields `private`, make objects valid in the constructor, prefer immutable value objects (records).
+
+### Concurrency in one breath
+
+"The shared state is X. The step that must be atomic is check-then-update. I would protect just that step with a lock on the smallest object that makes sense, take multiple locks in a fixed order, and use concurrent classes for simple counters and maps."
+
+### Red flags that cost points
+
+- Coding in the first minute, before any questions.
+- One giant class that does everything.
+- A `switch` or `if` chain on a type that should be a class hierarchy or interface.
+- Public fields, or setters for everything.
+- Naming patterns without naming the pain.
+- Adding five patterns to a problem that needed none.
+- No `main`, or a `main` that never ran.
+- Going silent. Narrate your reasoning, including the trade offs.
+
+### The closing line
+
+"The coordinator only orchestrates. Rules that may change sit behind interfaces, so the next requirement is a new class. Rejected operations leave state unchanged. With more time I would add locking, a repository for persistence, and tests for the rules."
+
+## 11. Progress tracker
+
+Pick a status as you go and fill in the score and the pain to pattern line after each review. A problem only counts as done at **Redone cold**, which means you reproduced the design from a blank page in about 30 minutes.
+
+<div class="widget" data-widget="tracker"></div>
+
+When all 18 say Redone cold, do two full mock rounds on problems you have not seen (Hotel Booking, Food Delivery, Meeting Room Scheduler, In-Memory Key Value Store, Pub-Sub are good candidates), 45 minutes each, and send them for review.

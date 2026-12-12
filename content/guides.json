@@ -1,0 +1,66 @@
+{
+  "site": {
+    "name": "Whiteboard",
+    "tagline": "Study notes for design interviews"
+  },
+  "categories": [
+    {
+      "id": "java",
+      "title": "Java fundamentals",
+      "blurb": "The language features interviewers poke at, explained from the problem each one solves."
+    },
+    {
+      "id": "patterns",
+      "title": "Design patterns",
+      "blurb": "Every pattern is the fix for one specific pain. Learn the pain and the fix follows."
+    },
+    {
+      "id": "interview",
+      "title": "Interview practice",
+      "blurb": "A method, a ladder of problems with real questions, and sheets to reread before the round."
+    }
+  ],
+  "guides": [
+    {
+      "id": "java-oop-keywords",
+      "category": "java",
+      "title": "Java OOP keywords",
+      "subtitle": "static, final, abstract, interface and every other keyword that trips people up, with examples that were compiled and run.",
+      "file": "content/java-oop-keywords.md",
+      "updated": "2026-12-12"
+    },
+    {
+      "id": "design-patterns",
+      "category": "patterns",
+      "title": "Design patterns",
+      "subtitle": "Relearn the patterns that matter, each one from the pain it removes, with before and after Java.",
+      "file": "content/design-patterns.md",
+      "updated": "2026-12-11"
+    },
+    {
+      "id": "lld-interview-plan",
+      "category": "interview",
+      "title": "LLD interview plan",
+      "subtitle": "A seven step method, a worked Tic Tac Toe, 18 problems with questions, and a one page revision sheet.",
+      "file": "content/lld-interview-plan.md",
+      "updated": "2026-12-12"
+    }
+  ],
+  "planned": [
+    {
+      "category": "java",
+      "title": "Java for LLD: collections, generics and concurrency",
+      "subtitle": "The library and threading knowledge that the harder design problems lean on."
+    },
+    {
+      "category": "interview",
+      "title": "Solved LLD problems",
+      "subtitle": "Full designs with code for Parking Lot, Splitwise and Elevator."
+    },
+    {
+      "category": "patterns",
+      "title": "SOLID with code",
+      "subtitle": "Each principle shown as a violation and its fix."
+    }
+  ]
+}

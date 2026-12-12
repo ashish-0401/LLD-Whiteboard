@@ -1,0 +1,23 @@
+{
+  "statuses": ["Not started", "Blind attempt done", "Reviewed", "Redone cold"],
+  "problems": [
+    { "id": "tic-tac-toe", "level": 1, "title": "Tic Tac Toe", "patterns": "Strategy", "time": "2 hr", "section": "5", "anchor": "5-1-tic-tac-toe" },
+    { "id": "sudoku", "level": 1, "title": "Sudoku", "patterns": "Strategy, Command", "time": "3 hr", "section": "5", "anchor": "5-2-sudoku" },
+    { "id": "snake-and-ladder", "level": 1, "title": "Snake and Ladder", "patterns": "Strategy, Factory", "time": "3 hr", "section": "5", "anchor": "5-3-snake-and-ladder" },
+    { "id": "library", "level": 1, "title": "Library Management", "patterns": "Strategy, Observer", "time": "3 hr", "section": "5", "anchor": "5-4-library-management-system" },
+    { "id": "parking-lot", "level": 1, "title": "Parking Lot", "patterns": "Strategy, Factory", "time": "4 hr", "section": "5", "anchor": "5-5-parking-lot" },
+    { "id": "vending-machine", "level": 2, "title": "Vending Machine", "patterns": "State", "time": "3 hr", "section": "6", "anchor": "6-1-vending-machine" },
+    { "id": "logger", "level": 2, "title": "Logger", "patterns": "Chain of Responsibility, Singleton", "time": "3 hr", "section": "6", "anchor": "6-2-logger" },
+    { "id": "notification", "level": 2, "title": "Notification System", "patterns": "Observer, Strategy, Decorator", "time": "4 hr", "section": "6", "anchor": "6-3-notification-system" },
+    { "id": "coffee-shop", "level": 2, "title": "Coffee Shop", "patterns": "Decorator, Builder", "time": "3 hr", "section": "6", "anchor": "6-4-coffee-shop" },
+    { "id": "text-editor", "level": 2, "title": "Text Editor with Undo and Redo", "patterns": "Command, Memento", "time": "4 hr", "section": "6", "anchor": "6-5-text-editor-with-undo-and-redo" },
+    { "id": "atm", "level": 2, "title": "ATM", "patterns": "State, Chain of Responsibility", "time": "4 hr", "section": "6", "anchor": "6-6-atm" },
+    { "id": "splitwise", "level": 2, "title": "Splitwise", "patterns": "Strategy, Factory", "time": "4 hr", "section": "6", "anchor": "6-7-splitwise" },
+    { "id": "lru-cache", "level": 3, "title": "LRU Cache", "patterns": "Strategy", "time": "3 hr", "section": "7", "anchor": "7-1-lru-cache" },
+    { "id": "rate-limiter", "level": 3, "title": "Rate Limiter", "patterns": "Strategy, locking", "time": "4 hr", "section": "7", "anchor": "7-2-rate-limiter" },
+    { "id": "elevator", "level": 3, "title": "Elevator System", "patterns": "State, Strategy", "time": "5 hr", "section": "7", "anchor": "7-3-elevator-system" },
+    { "id": "bookmyshow", "level": 3, "title": "BookMyShow", "patterns": "Locking, Observer", "time": "5 hr", "section": "7", "anchor": "7-4-bookmyshow-movie-ticket-booking" },
+    { "id": "chess", "level": 3, "title": "Chess", "patterns": "Template Method, Command", "time": "5 hr", "section": "7", "anchor": "7-5-chess" },
+    { "id": "cab-booking", "level": 3, "title": "Cab Booking", "patterns": "Strategy, State, Observer", "time": "5 hr", "section": "7", "anchor": "7-6-cab-booking-uber-style" }
+  ]
+}

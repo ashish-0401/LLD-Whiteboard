@@ -1,0 +1,110 @@
+[
+  {
+    "id": "strategy",
+    "pain": "An if/else chain decides how to do something",
+    "pattern": "Strategy",
+    "section": "1",
+    "line": "Each branch becomes a class behind one interface. A new payment method is a new class, and the checkout code does not change.",
+    "before": "if (type.equals(\"CARD\")) payByCard(amt);\nelse if (type.equals(\"UPI\")) payByUpi(amt);\nelse if (type.equals(\"WALLET\")) payByWallet(amt);",
+    "after": "interface Payment { void pay(double amt); }\n\ncheckout.setPayment(new UpiPayment());\ncheckout.pay(499);"
+  },
+  {
+    "id": "state",
+    "pain": "Behavior changes depending on the current status",
+    "pattern": "State",
+    "section": "3",
+    "line": "One class per status decides what each action means and which status comes next. The switch on a status field disappears.",
+    "before": "void insertCoin() {\n    if (state == IDLE) state = HAS_COIN;\n    else if (state == DISPENSING) print(\"wait\");\n}",
+    "after": "class IdleState implements State {\n    public void insertCoin(Machine m) {\n        m.setState(new HasCoinState());\n    }\n}"
+  },
+  {
+    "id": "observer",
+    "pain": "Many things must react when one thing happens",
+    "pattern": "Observer",
+    "section": "2",
+    "line": "The subject keeps a list of listeners and loops over it. It never learns who they are, so adding a listener never edits it.",
+    "before": "void markShipped() {\n    emailService.send(this);\n    smsService.send(this);\n    analytics.track(this);\n}",
+    "after": "void markShipped() {\n    for (OrderObserver o : observers) o.update(this);\n}"
+  },
+  {
+    "id": "factory",
+    "pain": "new SomeClass() is repeated everywhere and chosen by type",
+    "pattern": "Factory",
+    "section": "4",
+    "line": "One place owns the decision of which class to create. Callers ask for a type and get back the interface.",
+    "before": "if (type.equals(\"CAR\")) v = new Car();\nelse if (type.equals(\"BIKE\")) v = new Bike();\nelse if (type.equals(\"TRUCK\")) v = new Truck();",
+    "after": "Vehicle v = VehicleFactory.create(\"CAR\");"
+  },
+  {
+    "id": "builder",
+    "pain": "A constructor with many optional parameters",
+    "pattern": "Builder",
+    "section": "6",
+    "line": "Name each value as you set it, then build the object in one shot. No more guessing which boolean is which.",
+    "before": "new Pizza(\"large\", true, false, true, false, null, 2);",
+    "after": "new Pizza.Builder(\"large\")\n    .cheese(true)\n    .extra(2)\n    .build();"
+  },
+  {
+    "id": "decorator",
+    "pain": "Add-ons in any combination, one subclass per combination",
+    "pattern": "Decorator",
+    "section": "7",
+    "line": "Each add-on wraps the thing it extends and shares its interface. Stack as many as you like at runtime.",
+    "before": "class MilkSugarWhipCoffee extends Coffee { }\nclass MilkCaramelCoffee extends Coffee { }\n// 4 add-ons already means 16 classes",
+    "after": "Coffee order = new Caramel(new Milk(new Espresso()));\norder.cost();"
+  },
+  {
+    "id": "command",
+    "pain": "An action must be queued, logged or undone",
+    "pattern": "Command",
+    "section": "8",
+    "line": "Wrap the request in an object with execute and undo. Actions become data you can store, replay and reverse.",
+    "before": "button.onClick(() -> light.on());\n// no way to undo or replay this",
+    "after": "remote.press(new LightOnCommand(light));\nremote.undoLast();"
+  },
+  {
+    "id": "chain",
+    "pain": "A request may be handled by one of several handlers",
+    "pattern": "Chain of Responsibility",
+    "section": "9",
+    "line": "Link the handlers in a chain. Each one handles the request or passes it on, and the sender only knows the first link.",
+    "before": "if (severity <= 1) level1.solve(t);\nelse if (severity <= 2) level2.solve(t);\nelse manager.solve(t);",
+    "after": "level1.setNext(level2).setNext(manager);\nlevel1.handle(ticket);"
+  },
+  {
+    "id": "facade",
+    "pain": "The caller has to drive six subsystems in the right order",
+    "pattern": "Facade",
+    "section": "10",
+    "line": "One class with one simple method hides the choreography. The subsystems stay available for anyone who needs them.",
+    "before": "lights.dim();\nscreen.down();\nprojector.on();\namp.setSurround();\nprojector.play(title);",
+    "after": "theater.watchMovie(title);"
+  },
+  {
+    "id": "adapter",
+    "pain": "A library has the wrong interface and you cannot edit it",
+    "pattern": "Adapter",
+    "section": "10",
+    "line": "A small class implements the interface your code expects and translates each call into the library's.",
+    "before": "bank.makeTransfer((long) (amt * 100), \"INR\");\n// their API, repeated across the codebase",
+    "after": "PaymentGateway gateway = new OldBankAdapter();\ngateway.pay(amt);"
+  },
+  {
+    "id": "composite",
+    "pain": "A single item and a group must be treated the same way",
+    "pattern": "Composite",
+    "section": "11",
+    "line": "Leaf and group share one interface, and a group answers by asking its children. The recursion lives inside the objects.",
+    "before": "if (item instanceof File) total += sizeOf(item);\nelse for (Item c : childrenOf(item)) total += walk(c);",
+    "after": "long total = root.size();\n// File and Folder both implement size()"
+  },
+  {
+    "id": "singleton",
+    "pain": "There must be exactly one instance of something",
+    "pattern": "Singleton",
+    "section": "5",
+    "line": "A private constructor and one static accessor. The hard part is making it thread safe, and the guide shows four ways.",
+    "before": "Config a = new Config();\nConfig b = new Config();   // two copies that drift apart",
+    "after": "Config c = Config.getInstance();   // always the same object"
+  }
+]
