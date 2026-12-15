@@ -299,7 +299,7 @@ The point of this step is to show the design bends. An interviewer will usually 
 
 ## 4. Roadmap: easy to hard, learning patterns on the way
 
-Three levels, 28 problems. Problems 1 to 18 are the core path. Problems 19 to 28 are the extension set, added for SDE2 depth: finish the core first. The ordering rule is simple: each level adds exactly **one new skill** to the one before, so you never face two unknowns at once.
+Three levels, 42 problems. Problems 1 to 18 are the core path. Problems 19 to 42 are the extension set, added for SDE2 depth and to match the awesome-low-level-design list: finish the core first. The ordering rule is simple: each level adds exactly **one new skill** to the one before, so you never face two unknowns at once.
 
 - **Level 1:** modeling only. Classes, relationships, validation. Patterns optional.
 - **Level 2:** one named pain per problem, so each one teaches one pattern. This is where [the design patterns guide](#/g/design-patterns) becomes real instead of theory.
@@ -316,6 +316,9 @@ If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java
 | 3 | Snake and Ladder | Multiple entities, turn loop, configurable rules | Strategy (dice), Factory (board setup) | 3 hr |
 | 4 | Library Management | Many to many relationships, search, rules about who can borrow | Strategy (fine, search), Observer (due alerts) | 3 hr |
 | 5 | Parking Lot | The most asked classic: types, pricing, allocation | Strategy (fee, slot choice), Factory (vehicles) | 4 hr |
+| 29 | Stack Overflow | Shared base for posts, votes, reputation | Observer | 3 hr |
+| 30 | Traffic Signal | A timed state machine with a safety rule | State | 3 hr |
+| 31 | Task Management | Composable filters and allowed status moves | Strategy, Observer | 3 hr |
 
 ### Level 2: one pattern per problem
 
@@ -330,6 +333,12 @@ If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java
 | 12 | Splitwise | Several ways to split an expense | Strategy, Factory | 4 hr |
 | 19 | Voting Machine | Phases that change what is allowed, and one vote per voter | State, Strategy | 3 hr |
 | 20 | Meeting Room Scheduler | Time range overlap and a swappable room choice | Strategy, Observer | 3 hr |
+| 32 | LinkedIn | Mutual connections and a request lifecycle | State, Observer | 4 hr |
+| 33 | Car Rental | Date range overlap and layered pricing | Strategy, State, Factory | 4 hr |
+| 34 | Online Auction | Atomic bidding and a closing deadline | State, Observer, locking | 4 hr |
+| 35 | Airline Management | Flight versus flight on a date, seat booking | Strategy, State, locking | 4 hr |
+| 36 | Social Network | Feed building and notifications | Observer | 4 hr |
+| 37 | Restaurant Management | Table states, kitchen tickets, bill rules | State, Command, Decorator | 4 hr |
 
 ### Level 3: concurrency and bigger models
 
@@ -349,10 +358,29 @@ If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java
 | 26 | Chat Application | Per recipient delivery status, ordering, offline queue | Mediator, Observer | 4 hr |
 | 27 | Stock Exchange | Heaps for price time priority, partial fills | Strategy, Observer, locking | 5 hr |
 | 28 | Digital Wallet | Atomic transfers, deadlock, idempotency | State, Adapter, locking | 4 hr |
+| 38 | CricInfo | Ball events and a scoreboard derived from them | Observer, Strategy | 5 hr |
+| 39 | Course Registration | A list of rules, a waitlist, atomic enrollment | Chain of Responsibility, locking | 5 hr |
+| 40 | Online Shopping | Cart versus order, not overselling stock | State, Strategy, locking | 5 hr |
+| 41 | Music Streaming | A player state machine and play order | State, Strategy, Observer | 4 hr |
+| 42 | Concurrency drills | Nine small threading exercises | Semaphores, locks, conditions | 6 hr |
 
 Times are for solving it yourself, writing and running the code, and then reviewing. They are not interview time. In the room you get 45 minutes.
 
 **How much a real interview asks.** One core problem with the requirements you clarified, working code for the main flow, and about one follow-up. Practice that. Stacking several extensions on one problem (an n x n board with undo and a computer player, say) is more than any single interview asks, so the follow-up toggles in the question banks list at most two, and you only need one.
+
+**How this lines up with the awesome-low-level-design repo.** That repo is the most widely shared list of LLD problems, so it is worth knowing which of yours are on it. Its own difficulty labels differ from the levels here, because this plan orders by one new skill at a time.
+
+<details><summary>Problem by problem map to the repo</summary>
+
+| Repo difficulty | Problems in the repo | Where they are here |
+| --- | --- | --- |
+| Easy | Parking Lot, Stack Overflow, Vending Machine, Logging Framework, Traffic Signal, Coffee Vending Machine, Task Management | 5, 29, 6, 7, 30, 9, 31 |
+| Medium | ATM, LinkedIn, LRU Cache, Tic Tac Toe, Pub Sub, Elevator, Car Rental, Online Auction, Hotel Management, Digital Wallet, Airline Management, Library Management, Social Network, Restaurant Management, Concert Ticket Booking | 11, 32, 13, 1, 22, 15, 33, 34, 24, 28, 35, 4, 36, 37, 16 |
+| Hard | CricInfo, Splitwise, Chess, Snake and Ladder, Ride Sharing, Course Registration, Movie Ticket Booking, Online Shopping, Stock Brokerage, Music Streaming, Food Delivery | 38, 12, 17, 3, 18, 39, 16, 40, 27, 41, 25 |
+| Concurrency set | The nine drills | 42, and 21 for the cache with TTL |
+| Not in the repo | Sudoku, Notification System, Text Editor, Rate Limiter, Voting Machine, Meeting Room Scheduler, Task Scheduler, Chat Application | 2, 8, 10, 14, 19, 20, 23, 26 |
+
+</details>
 
 ### Suggested pace
 
@@ -368,6 +396,9 @@ Times are for solving it yourself, writing and running the code, and then review
 | 8 | Problems 22 and 23 | Producer consumer and wake ups between threads |
 | 9 | Problems 24 to 26 | Booking conflicts, long lifecycles, per user state |
 | 10 | Problems 27 and 28, then two more mock rounds | Money, ordering and atomic steps |
+| 11 | Problems 29 to 31 and 32 to 34 | Quick wins from the repo list, then bidding and requests |
+| 12 | Problems 35 to 37 and 38 to 41 | Booking, social and catalog style problems |
+| 13 | Problem 42 (concurrency drills) | Locking becomes routine |
 
 If you are short on time, the highest value subset is: **Tic Tac Toe, Parking Lot, Vending Machine, Logger, Splitwise, LRU Cache, Elevator, BookMyShow**. Those eight cover most of what gets asked.
 
@@ -518,6 +549,89 @@ The key insight: `Book` (the title) and `BookCopy` (one physical item with its o
 
 - Two cars arrive at the same instant. How do you stop both getting the same slot? (Allocation must be atomic, so lock the allocation step or use a concurrent structure.)
 - Add electric vehicle charging slots with a different fee.
+
+</details>
+
+### 5.6 Stack Overflow
+
+**The question.** *Design a question and answer site like Stack Overflow.*
+
+**Requirements to confirm**
+
+- Users post questions with tags, and other users post answers.
+- Questions and answers can have comments.
+- Users upvote or downvote questions and answers.
+- Votes change the author's reputation.
+- The asker can accept one answer. Questions can be searched by tag or keyword.
+
+**Questions worth asking:** Can a user vote on their own post? Can one user vote twice on the same post? Is edit history kept?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Questions and answers share a lot (author, body, votes, comments), so give them a small common base or a `Votable` interface. Reputation changes whenever a vote happens: let the vote publish an event and let a reputation listener react (**Observer**), so voting code does not know about reputation rules. Keep a tag to questions map so search by tag does not scan everything.
+
+The trap is voting. Store `Map<userId, VoteType>` on each post. Changing your vote then replaces the old one instead of adding a second.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Badges awarded at reputation milestones. (Another listener.)
+- Flagging a question as a duplicate and closing it.
+
+</details>
+
+### 5.7 Traffic Signal Control System
+
+**The question.** *Design a traffic signal controller for one intersection.*
+
+**Requirements to confirm**
+
+- An intersection has several roads, each with a light that is red, yellow or green.
+- Lights cycle in a fixed order, and each color lasts a configurable time.
+- Conflicting roads must never be green at the same time.
+- An operator can override the cycle in an emergency.
+
+**Questions worth asking:** Pedestrian crossings? Several intersections that must coordinate?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Each light is a **State** machine: red, then green, then yellow, then back to red. Each state knows how long it lasts and what comes next, so the controller has no `if (color == ...)` chain. A controller decides which group of compatible roads is green and drives the timers from a scheduler thread.
+
+Safety is the point of this problem. Enforce "two conflicting roads are never green together" **inside the controller**, not by trusting the configuration. Take the clock or scheduler as a constructor argument so you can test a whole cycle without waiting.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- A pedestrian button that requests a crossing phase.
+- Emergency override that turns every light red except one lane.
+
+</details>
+
+### 5.8 Task Management System
+
+**The question.** *Design a task management app, like a small Trello or Jira.*
+
+**Requirements to confirm**
+
+- Users create tasks with a title, description, due date and priority.
+- A task has an assignee and a status: to do, in progress, done.
+- Users can list tasks filtered by status, assignee or priority, and sorted by due date.
+- Users can reassign a task.
+
+**Questions worth asking:** Can status go backwards? Can a task have subtasks? Are there projects or boards?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The list screen will gain filters over time, so make each filter a small predicate (`Predicate<Task>` or your own `TaskFilter`) and combine them. Adding a filter is then a new class, not an edit to one big search method (**Strategy**). Status moves are limited (done does not jump back to to do without a reason), so give the status enum an allowed next set, or use **State**. Tell the new assignee about an assignment through **Observer**.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Subtasks, where a parent is done only when all children are done. (Composite.)
+- Recurring tasks.
 
 </details>
 
@@ -763,6 +877,167 @@ The trap is two people booking the same slot at the same moment. The check and t
 
 - Recurring meetings, such as every Monday for 8 weeks. Does one conflict cancel the whole series?
 - Find the first 30 minute slot when a list of people are all free.
+
+</details>
+
+### 6.10 LinkedIn
+
+**The question.** *Design a professional networking site like LinkedIn.*
+
+**Requirements to confirm**
+
+- Users have a profile with a headline and work experience.
+- A user sends a connection request, and the other user accepts or rejects it.
+- Users post updates that their connections can see in a feed.
+- Companies post jobs and users apply.
+- Users can search for people by name or company.
+
+**Questions worth asking:** Can a user withdraw a request? What shows in the feed and in what order? Do we need "second degree" connections?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+A connection is mutual, so when a request is accepted add each user to the other's connection set. A request moves from pending to accepted or rejected, which is **State**. Notify users of requests and accepted connections with **Observer**. The feed is the connections' posts sorted by time, which is enough to build in an interview. Search filters are small predicates you combine.
+
+The cheap traps: connecting to yourself, and sending the same request twice.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Show second degree connections. (Breadth first search, depth two.)
+- Recommend jobs that match a profile.
+
+</details>
+
+### 6.11 Car Rental System
+
+**The question.** *Design a car rental system.*
+
+**Requirements to confirm**
+
+- Branches hold cars of different types with a price per day.
+- A customer searches cars by type and dates, reserves one and pays.
+- A car cannot have two overlapping reservations.
+- On return, the fee is calculated, including a late fee.
+
+**Questions worth asking:** Pick up and drop off at different branches? Add ons like insurance? Deposit?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The overlap rule is the same half open date range check as the hotel and the meeting room: `start1 < end2 && start2 < end1`. Pricing has several rules (daily rate, weekly discount, late fee): **Strategy**. A reservation moves through reserved, picked up, returned, cancelled: **State**. Creating cars by type is a small **Factory**. Checking free and reserving must be one atomic step per car.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Insurance and child seat add ons. (Decorator on the price.)
+- A fee when a car is dropped at a different branch.
+
+</details>
+
+### 6.12 Online Auction System
+
+**The question.** *Design an online auction system.*
+
+**Requirements to confirm**
+
+- A seller lists an item with a starting price and an end time.
+- Bidders place bids. A bid must beat the current highest by a minimum step.
+- When time is up, the highest bidder wins and the auction closes.
+- A bidder is told when they are outbid.
+
+**Questions worth asking:** A reserve price? Can a seller bid on their own item? What if two bids arrive at the same instant?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+An auction is scheduled, open or closed: **State**, and a bid in the wrong state is rejected by the state. Outbid alerts go through **Observer**. The core step is "compare with the highest bid and replace it", which must be atomic, so lock **per auction** (not one global lock).
+
+The trap is a bid arriving right at the end time. Read the clock inside the same lock that accepts the bid, so a bid cannot slip through after closing. Close the auction with a scheduled task, or check lazily whenever someone reads it.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Automatic bidding up to a maximum the user sets.
+- Extend the end time if a bid arrives in the last minute.
+
+</details>
+
+### 6.13 Airline Management System
+
+**The question.** *Design an airline booking system.*
+
+**Requirements to confirm**
+
+- Flights run between airports on a schedule.
+- A customer searches flights by origin, destination and date.
+- A customer books seats in a class (economy, business) for one or more passengers.
+- A seat can hold only one passenger. A booking can be cancelled.
+
+**Questions worth asking:** Connecting flights? Can the customer pick a seat? Overbooking?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The modeling trap is **a flight versus a flight on a specific day**. Keep a `Flight` (route, times) and a `FlightInstance` (that flight on one date, which owns the seats). Seat booking needs check and mark as one atomic step, or two customers get the same seat. Price by class and fare rules is a **Strategy**. A booking has a lifecycle (held, confirmed, cancelled): **State**.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Connecting flights as one trip. (A route search over airports.)
+- A seat map where the customer picks a seat.
+
+</details>
+
+### 6.14 Social Network (like Facebook)
+
+**The question.** *Design a social network.*
+
+**Requirements to confirm**
+
+- Users send and accept friend requests.
+- Users post text or photos. Friends see them in a feed, newest first.
+- Users like and comment on posts.
+- Users get notifications for friend requests, likes and comments.
+
+**Questions worth asking:** Who can see a post (public, friends, only me)? Can users unfriend or block?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Friendship is mutual, so store it on both sides. Build the feed by collecting friends' posts and sorting by time. That is the simple **pull** approach and is right for a first answer. Name the **push** approach (copy the post into each friend's feed when it is made) as a follow up. Notifications are **Observer**. Post visibility is an enum checked when building the feed.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Rank the feed by more than time.
+- "People you may know", based on mutual friends.
+
+</details>
+
+### 6.15 Restaurant Management System
+
+**The question.** *Design a system to run a restaurant.*
+
+**Requirements to confirm**
+
+- Tables have a capacity and a status. Customers can reserve a table for a time and party size.
+- A waiter takes an order from the menu for a table.
+- The kitchen receives the order and updates its status.
+- The bill adds tax and service charge, and the customer pays.
+
+**Questions worth asking:** Can a dish be marked sold out? Split bills? Takeaway orders?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+A table is free, reserved or occupied: **State**. Reservations reuse the time range overlap check. An order is a **Command**-like ticket sent to the kitchen, and the waiter is told when it is ready (**Observer**). Bill rules (tax, service charge, discount) are small pricing steps you can chain, with **Strategy** or **Decorator**.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Split a bill equally or by item.
+- Hide dishes that are sold out in real time.
 
 </details>
 
@@ -1168,6 +1443,132 @@ Store money as integer minor units (paise) or `BigDecimal`. Keep a **ledger**: e
 - Refunds and reversals, without editing past records.
 
 </details>
+
+### 7.15 CricInfo
+
+**The question.** *Design a live cricket scoring system, like CricInfo.*
+
+**Requirements to confirm**
+
+- A match is between two teams of players, in a format (T20, ODI) that sets the overs.
+- Scorers record the match ball by ball: runs, wickets, extras.
+- Viewers see a live scoreboard and commentary.
+- Scorecards show each batter's and bowler's figures.
+
+**Questions worth asking:** Do we model rain rules? Do we keep player career stats?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The unit of the whole design is a **ball event** (who bowled, who faced, runs, extras, wicket). The scoreboard is not stored separately. It is **derived by applying events** in order, so you can rebuild it by replaying them. Viewers subscribe to updates: **Observer**. The match format (overs, powerplay) is a **Strategy**.
+
+The trap is extras. A wide or no ball adds a run but is **not a legal delivery**, so it must not count toward the six balls of the over.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Career statistics per player across matches.
+- Undo the last ball when the scorer made a mistake.
+
+</details>
+
+### 7.16 Course Registration System
+
+**The question.** *Design a course registration system for a university.*
+
+**Requirements to confirm**
+
+- Courses have a capacity, a time slot and prerequisites.
+- Students register for and drop courses.
+- A student cannot register for two courses at the same time, or without the prerequisites.
+- When a course is full, students join a waitlist.
+
+**Questions worth asking:** A credit limit per student? What happens when a seat opens up?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Registration is a list of rules that all must pass: prerequisites met, time free, credits within limit, seat available. Make each rule an object and run them in order (**Chain of Responsibility** or a list of **Strategy** rules). Then adding a rule changes nothing else. Checking capacity and enrolling must be **one atomic step per course**, or the last seat is sold twice. The waitlist is a queue. When someone drops, promote the first waiting student and notify them (**Observer**).
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Swap one course for another, all or nothing.
+- Priority registration for final year students.
+
+</details>
+
+### 7.17 Online Shopping (like Amazon)
+
+**The question.** *Design an online shopping system.*
+
+**Requirements to confirm**
+
+- A catalog of products in categories, with search.
+- A cart, then checkout creates an order and takes payment.
+- Stock decreases on purchase, and an order moves through statuses.
+- Users see their order history.
+
+**Questions worth asking:** Several sellers? Returns? Coupons?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Keep **Cart** and **Order** separate. An order is a snapshot of items and prices at checkout, so a later price change cannot change a paid order. Payment methods are a **Strategy**. Order status is **State**. Coupons and fees are stacked price rules (**Decorator** or a chain).
+
+The concurrency trap is **overselling the last item**: two buyers both see stock 1. Decrement stock atomically at checkout (lock per product, or a compare and set), and fail the second buyer cleanly.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- Hold stock for a few minutes while the user pays, then release it.
+- Returns and refunds.
+
+</details>
+
+### 7.18 Music Streaming (like Spotify)
+
+**The question.** *Design a music streaming service.*
+
+**Requirements to confirm**
+
+- Songs belong to albums and artists. Users search the catalog.
+- Users create playlists and add or remove songs.
+- A player supports play, pause, next and previous over a queue.
+- Free users and premium users have different rules (ads, skip limits).
+
+**Questions worth asking:** Shuffle and repeat? Offline downloads? Shared playlists?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The player is a **State** machine: stopped, playing, paused. Play order is a **Strategy** (in order, shuffle, repeat one) behind an iterator over the queue. Free versus premium rules are another **Strategy**, so the player does not contain `if (user.isPremium())`. "Now playing" updates for other screens go through **Observer**.
+
+</details>
+
+<details><summary>Follow-ups you might get (expect one or two)</summary>
+
+- A shared playlist that several users edit.
+- A "recently played" list limited to the last 50 songs. (Reuse LRU.)
+
+</details>
+
+### 7.19 Concurrency drills
+
+These nine come from the concurrency list in the awesome-low-level-design repo. They are not design problems. Each is a short coding exercise on one idea, 30 to 45 minutes each, and they make the Level 3 designs feel far easier because the locking is already routine.
+
+| Drill | What it tests | The tool to reach for |
+| --- | --- | --- |
+| Print FooBar alternately | Two threads taking strict turns | Two semaphores, or `wait` and `notify` |
+| Print Zero Even Odd | Three threads in a fixed pattern (0, 1, 0, 2, 0, 3...) | Three semaphores handing the turn on |
+| Fizz Buzz multithreaded | Four threads, each printing its own case | A shared counter and a condition |
+| Building H2O | Releasing exactly 2 H and 1 O together | Semaphores plus a `CyclicBarrier` |
+| Thread safe cache with TTL | Expiry plus concurrent access | Same as 7.7 |
+| Concurrent HashMap | Less contention than one big lock | Lock striping: an array of buckets, each with its own lock |
+| Thread safe blocking queue | The producer consumer buffer | `ReentrantLock` with `notFull` and `notEmpty` conditions |
+| Concurrent Bloom filter | Many threads setting bits | `AtomicLongArray` and compare and set, no locks |
+| Multi threaded merge sort | Splitting work across threads | `ForkJoinPool` with a size cutoff for sorting sequentially |
+
+Two rules for all of them. Always wait on a condition in a `while` loop, not an `if`, because a thread can wake up when the condition is still false. And say out loud what is shared, who touches it, and the smallest step that must be atomic.
 
 ## 8. Follow-up questions interviewers ask on any design
 

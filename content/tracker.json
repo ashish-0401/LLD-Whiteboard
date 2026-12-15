@@ -52,6 +52,33 @@
       "anchor": "5-5-parking-lot"
     },
     {
+      "id": "stack-overflow",
+      "level": 1,
+      "title": "Stack Overflow",
+      "patterns": "Observer",
+      "time": "3 hr",
+      "section": "5",
+      "anchor": "5-6-stack-overflow"
+    },
+    {
+      "id": "traffic-signal",
+      "level": 1,
+      "title": "Traffic Signal",
+      "patterns": "State",
+      "time": "3 hr",
+      "section": "5",
+      "anchor": "5-7-traffic-signal-control-system"
+    },
+    {
+      "id": "task-management",
+      "level": 1,
+      "title": "Task Management",
+      "patterns": "Strategy, Observer",
+      "time": "3 hr",
+      "section": "5",
+      "anchor": "5-8-task-management-system"
+    },
+    {
       "id": "vending-machine",
       "level": 2,
       "title": "Vending Machine",
@@ -131,6 +158,60 @@
       "time": "3 hr",
       "section": "6",
       "anchor": "6-9-meeting-room-scheduler"
+    },
+    {
+      "id": "linkedin",
+      "level": 2,
+      "title": "LinkedIn",
+      "patterns": "State, Observer",
+      "time": "4 hr",
+      "section": "6",
+      "anchor": "6-10-linkedin"
+    },
+    {
+      "id": "car-rental",
+      "level": 2,
+      "title": "Car Rental",
+      "patterns": "Strategy, State, Factory",
+      "time": "4 hr",
+      "section": "6",
+      "anchor": "6-11-car-rental-system"
+    },
+    {
+      "id": "online-auction",
+      "level": 2,
+      "title": "Online Auction",
+      "patterns": "State, Observer, locking",
+      "time": "4 hr",
+      "section": "6",
+      "anchor": "6-12-online-auction-system"
+    },
+    {
+      "id": "airline",
+      "level": 2,
+      "title": "Airline Management",
+      "patterns": "Strategy, State, locking",
+      "time": "4 hr",
+      "section": "6",
+      "anchor": "6-13-airline-management-system"
+    },
+    {
+      "id": "social-network",
+      "level": 2,
+      "title": "Social Network",
+      "patterns": "Observer",
+      "time": "4 hr",
+      "section": "6",
+      "anchor": "6-14-social-network-like-facebook"
+    },
+    {
+      "id": "restaurant",
+      "level": 2,
+      "title": "Restaurant Management",
+      "patterns": "State, Command, Decorator",
+      "time": "4 hr",
+      "section": "6",
+      "anchor": "6-15-restaurant-management-system"
     },
     {
       "id": "lru-cache",
@@ -257,6 +338,51 @@
       "time": "4 hr",
       "section": "7",
       "anchor": "7-14-digital-wallet"
+    },
+    {
+      "id": "cricinfo",
+      "level": 3,
+      "title": "CricInfo",
+      "patterns": "Observer, Strategy",
+      "time": "5 hr",
+      "section": "7",
+      "anchor": "7-15-cricinfo"
+    },
+    {
+      "id": "course-registration",
+      "level": 3,
+      "title": "Course Registration",
+      "patterns": "Chain of Responsibility, locking",
+      "time": "5 hr",
+      "section": "7",
+      "anchor": "7-16-course-registration-system"
+    },
+    {
+      "id": "online-shopping",
+      "level": 3,
+      "title": "Online Shopping",
+      "patterns": "State, Strategy, locking",
+      "time": "5 hr",
+      "section": "7",
+      "anchor": "7-17-online-shopping-like-amazon"
+    },
+    {
+      "id": "music-streaming",
+      "level": 3,
+      "title": "Music Streaming",
+      "patterns": "State, Strategy, Observer",
+      "time": "4 hr",
+      "section": "7",
+      "anchor": "7-18-music-streaming-like-spotify"
+    },
+    {
+      "id": "concurrency-drills",
+      "level": 3,
+      "title": "Concurrency drills",
+      "patterns": "Semaphores, locks, conditions",
+      "time": "6 hr",
+      "section": "7",
+      "anchor": "7-19-concurrency-drills"
     }
   ]
 }
