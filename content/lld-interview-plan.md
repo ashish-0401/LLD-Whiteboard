@@ -284,7 +284,7 @@ I ran this exact code on Java 21, including a full-board draw and an out-of-rang
 
 ### Step 7. Extend and stress
 
-The point of this step is to show the design bends. Be ready to say these, in order:
+The point of this step is to show the design bends. An interviewer will usually ask for one or two of these, so you only need to be ready to talk through the ones they pick:
 
 | Follow-up | What changes | What does not |
 | --- | --- | --- |
@@ -352,6 +352,8 @@ If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java
 
 Times are for solving it yourself, writing and running the code, and then reviewing. They are not interview time. In the room you get 45 minutes.
 
+**How much a real interview asks.** One core problem with the requirements you clarified, working code for the main flow, and about one follow-up. Practice that. Stacking several extensions on one problem (an n x n board with undo and a computer player, say) is more than any single interview asks, so the follow-up toggles in the question banks list at most two, and you only need one.
+
 ### Suggested pace
 
 | Week | Do | Goal |
@@ -375,12 +377,9 @@ Each problem has the question as an interviewer would say it, the requirements y
 
 ### 5.1 Tic Tac Toe
 
-Solved step by step in section 3. Do not just reread it. Redo it from a blank page in 30 minutes, then add these variations one at a time:
+Solved step by step in section 3. Do not just reread it. Redo it from a blank page in 30 minutes. That is the whole exercise: a real interview gives you one problem and about one follow-up, not a pile of extensions.
 
-1. Make the board NxN and the win condition K in a row (a `KInRowRule`).
-2. Add undo for the last move.
-3. Add a computer player that picks a random free cell, without touching `Game`.
-4. Make it safe when two threads call `makeMove` at once.
+If you have time left, pick **one** extension, not all of them: a bigger board, or undo, or a computer player. Doing two together is more than an interview asks for.
 
 ### 5.2 Sudoku
 
@@ -415,13 +414,10 @@ Checking "does this digit repeat" by scanning is O(9) per move, which is fine. F
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Support 4x4 and 16x16. (Box size is the square root of the grid size. Make size a constructor argument and compute the box.)
 - Generate puzzles by difficulty. (A `PuzzleGenerator` with a difficulty enum that controls how many cells you blank out. Builder or Factory.)
-- Save and resume a game. (Snapshot the board, Memento.)
-- Reject a puzzle that has no solution or more than one.
-- Two players race to finish the same puzzle.
 
 </details>
 
@@ -451,12 +447,10 @@ Checking "does this digit repeat" by scanning is O(9) per move, which is fine. F
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Use two dice. Roll again on a six. (Dice implementation changes, nothing else.)
 - Continue until every player finishes and print rankings.
-- Different board sizes and a random board generator that never creates a cycle.
-- A "killer snake" that sends you back to 0. (A new kind of jump, so check that your jump model is not hard coded to snakes and ladders.)
 
 </details>
 
@@ -486,12 +480,10 @@ The key insight: `Book` (the title) and `BookCopy` (one physical item with its o
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Several branches, with transfers between them.
 - A member type with a different limit and loan period (no `if (member.type == ...)`).
-- A report of all overdue loans.
-- A member with unpaid fines cannot borrow.
 
 </details>
 
@@ -522,12 +514,10 @@ The key insight: `Book` (the title) and `BookCopy` (one physical item with its o
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Two cars arrive at the same instant. How do you stop both getting the same slot? (Allocation must be atomic, so lock the allocation step or use a concurrent structure.)
 - Add electric vehicle charging slots with a different fee.
-- Add monthly pass holders who skip the fee.
-- Display boards at each floor that update when slots free up. (Observer.)
 
 </details>
 
@@ -555,12 +545,10 @@ The machine reacts to the same button differently depending on where it is in it
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Add a new state (maintenance mode). It should be one new class.
 - Return change using the fewest coins. (A small Strategy for the change algorithm.)
-- Add card payment alongside cash. (Payment as an interface.)
-- Two users cannot use it at once, but an admin restocking and a user buying could clash. (A lock.)
 
 </details>
 
@@ -583,12 +571,10 @@ Two separate pains. (1) A message must be handled by every appender that cares a
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Add a Slack appender without editing the logger.
 - Thread safety: two threads writing to the same file.
-- Do not block the caller. (A queue and a background writer thread.)
-- Change the minimum level at runtime.
 
 </details>
 
@@ -611,12 +597,10 @@ Three pains, three patterns. Many unknown listeners for one event: **Observer** 
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Add WhatsApp. (One new channel class.)
 - Add a per-user limit of 5 notifications an hour. (Another decorator.)
-- Priority notifications that skip the queue.
-- Make sending asynchronous.
 
 </details>
 
@@ -639,11 +623,10 @@ With 4 add-ons, subclassing gives 16 combinations and doubles with every new add
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - A "happy hour" discount that applies to the whole order. (Another decorator, or a pricing Strategy.)
 - Remove an add-on from an existing order. (Why Decorator makes this awkward, and what you would do instead.)
-- Add sizes that change base price.
 
 </details>
 
@@ -666,12 +649,10 @@ You need to store, replay and reverse actions, which means turning actions into 
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Group several keystrokes into one undo step. (A composite command.)
 - Add "replace all" so it undoes as one step.
-- Limit history size.
-- Collaborative editing, where two users edit the same document. (Say it is a different, much harder problem and name why.)
 
 </details>
 
@@ -694,11 +675,10 @@ Two patterns, and the combination is the classic answer. The ATM has a lifecycle
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Add a 200 rupee note. (One new handler in the chain.)
 - Handle a withdrawal the machine cannot make exactly, like 150 with no 50s.
-- A crash after debiting the account but before dispensing. (Mention transactions and rollback.)
 
 </details>
 
@@ -721,12 +701,10 @@ Three split types and likely more later: **Strategy**, `interface SplitStrategy 
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Debt simplification, to minimize the number of payments. (The DSA part: net balances, then match the largest creditor with the largest debtor.)
 - Notify users when an expense is added. (Observer.)
-- Rounding: 100 split three ways.
-- Expenses with several payers.
 
 </details>
 
@@ -751,13 +729,10 @@ Secrecy is a modeling decision. Keep **two separate collections**: a `Set<String
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Several machines in one election: each keeps its own tally, and a coordinator merges them. What must be true for the merge to be correct?
 - An audit log of every vote event without breaking secrecy. (Observer, logging the event but not the choice.)
-- Voter eligibility checks: age, registered, right constituency. (Chain of Responsibility.)
-- Ranked choice voting. (A new `TallyStrategy`, without touching the machine.)
-- A recount.
 
 </details>
 
@@ -784,12 +759,10 @@ The trap is two people booking the same slot at the same moment. The check and t
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Recurring meetings, such as every Monday for 8 weeks. Does one conflict cancel the whole series?
 - Find the first 30 minute slot when a list of people are all free.
-- Limit how many hours one user can book per week.
-- A waitlist that auto books when a room frees up.
 
 </details>
 
@@ -827,12 +800,10 @@ For the design part, put eviction behind `interface EvictionPolicy<K> { void key
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Make it thread safe. (Simplest: `synchronized` on `get` and `put`, since `get` also mutates the order. Better under heavy load: lock striping, or say it is a trade off.)
 - Add a time to live per entry.
-- Swap LRU for LFU.
-- Add a write through to a database.
 
 </details>
 
@@ -854,11 +825,10 @@ Several algorithms with the same job is **Strategy**: `interface RateLimiter { b
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Make it work across several servers. (State moves to a shared store like Redis. Say that you would use atomic operations there too.)
 - Different limits per tier, without `if (tier == ...)`.
-- Clean up users who have not called in a while, so memory does not grow forever.
 
 </details>
 
@@ -881,12 +851,10 @@ Two pains. An elevator's behavior depends on its status (idle, moving up, moving
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Change dispatch to "least loaded". (A new strategy class.)
 - Add an express elevator that skips floors.
-- Requests arriving from several threads. (The controller's request queue must be thread safe, and each elevator has its own thread or is stepped by a clock.)
-- Weight limit.
 
 </details>
 
@@ -911,12 +879,10 @@ The hard part is the race. Locking seats is check-then-act: "if all chosen seats
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Two users select the same seat at the same moment. Walk through exactly what happens.
 - Why lock seats in a consistent order? (Two users each wanting seats A and B in opposite order would otherwise deadlock.)
-- Different pricing by seat type or time. (Strategy.)
-- Notify the user when a booking is confirmed. (Observer.)
 
 </details>
 
@@ -941,12 +907,10 @@ Be explicit about the hard rule: legality means "after the move, my king is not 
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Add castling and en passant. (They need extra state, such as whether a piece has moved. Show where that state lives.)
 - Undo and redo.
-- Computer player. (`Player` with a move strategy.)
-- Chess variants with different pieces. (Why the polymorphic piece design pays off.)
 
 </details>
 
@@ -969,12 +933,10 @@ Three things that will change, three patterns. Matching rule: **Strategy** (`Dri
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - The driver rejects. Re-match to the next best driver, excluding that one.
 - Add surge pricing without editing the trip code.
-- Find nearby drivers fast. (The DSA part: a spatial index such as a grid or geohash, instead of scanning all drivers.)
-- Scheduled rides for later.
 
 </details>
 
@@ -1000,12 +962,10 @@ Two races to name. A key can expire between your check and your return, so use t
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Transactions: `begin`, `commit`, `rollback`. (Command or Memento: record what to undo.)
 - Snapshots to disk and loading them back.
-- Namespaces, so two teams do not share keys.
-- Atomic increment on a counter key.
 
 </details>
 
@@ -1030,12 +990,10 @@ A topic holds its subscribers in a `CopyOnWriteArrayList`, since publishes are f
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Retries, and a dead letter queue for messages that keep failing.
 - Consumer groups: within a group each message goes to exactly one member.
-- Replay from an offset. (Keep an append only log per topic, and each subscriber remembers its position, the way Kafka does.)
-- Filter messages by attribute so a subscriber only receives some.
 
 </details>
 
@@ -1061,12 +1019,10 @@ Worth saying out loud: Java already has `ScheduledThreadPoolExecutor`. In an int
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Cron style schedules.
 - Retry with backoff when a task throws. (Strategy for the backoff rule.)
-- Priorities among tasks due at the same time.
-- Survive a restart by persisting the queue.
 
 </details>
 
@@ -1093,12 +1049,10 @@ The concurrency trap is two guests booking the last room of a type. Checking ava
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Cancellation fees that depend on how close the date is. (Strategy.)
 - Booking several rooms in one request, all or none.
-- A waitlist for sold out dates.
-- Search filters by price and amenities without an `if` chain per filter.
 
 </details>
 
@@ -1122,12 +1076,10 @@ Model **Cart** and **Order** as different things. An order is a snapshot of item
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - The restaurant does not accept within 3 minutes: auto cancel and refund.
 - The partner drops out after pickup: reassign.
-- Surge fee when demand is high.
-- Batch two nearby orders onto one partner.
 
 </details>
 
@@ -1152,12 +1104,10 @@ Delivery status is **per recipient**, not per message, because in a group of ten
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Different message types: text, image, file. (Factory, or a small class hierarchy.)
 - Delete for me versus delete for everyone.
-- Search message history.
-- Typing indicators, and why they should not be stored.
 
 </details>
 
@@ -1184,12 +1134,10 @@ Never use `double` for prices. Use integer ticks or `BigDecimal`. For cancel, th
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Market orders and stop loss orders.
 - Modifying an order: why does changing the price lose its place in the queue?
-- Check the user has enough balance or shares before accepting an order.
-- A live feed of best bid and best ask.
 
 </details>
 
@@ -1214,12 +1162,10 @@ Store money as integer minor units (paise) or `BigDecimal`. Keep a **ledger**: e
 
 </details>
 
-<details><summary>Follow-ups interviewers ask</summary>
+<details><summary>Follow-ups you might get (expect one or two)</summary>
 
 - Limits and fraud checks before a transfer. (A Chain of Responsibility of rule checks.)
 - Refunds and reversals, without editing past records.
-- A statement for a date range.
-- The debit succeeds and the credit fails. What do you do? (Compensate with a reversing entry.)
 
 </details>
 
