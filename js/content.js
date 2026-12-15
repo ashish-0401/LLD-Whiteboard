@@ -98,7 +98,7 @@ function configure() {
       },
       code({ text, lang }) {
         const { html, lang: l } = highlight(text.replace(/\n$/, ""), lang);
-        return `<div class="codeblock"><pre><code class="hljs language-${l}">${html}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></div>\n`;
+        return `<div class="codeblock"><div class="cb-bar"><i></i><i></i><i></i><span>${l === "plain" ? "text" : l}</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre><code class="hljs language-${l}">${html}</code></pre></div>\n`;
       },
     },
   });

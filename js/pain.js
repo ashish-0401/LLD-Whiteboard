@@ -1,4 +1,7 @@
 import { getJSON, esc, highlight } from "./content.js";
+import { burstAt } from "./fx.js";
+
+const lines = (code, cls = "") => code.split("\n").map((l, n) => `<span class="ln ${cls}" style="--i:${n}"><span>${highlight(l, "java").html || " "}</span></span>`).join("");
 
 // The home page moment: pick a pain, see the ugly code, then apply the pattern and watch the fix arrive.
 export async function mountPain(el) {
@@ -17,9 +20,9 @@ export async function mountPain(el) {
     el.querySelectorAll(".pain-btn").forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
     if (focus) el.querySelectorAll(".pain-btn")[i].focus();
     stage.innerHTML = `
-      <div class="stage-head"><h2>${esc(p.pain)}</h2></div>
+      <div class="stage-head"><span class="dots3"><i></i><i></i><i></i></span><h2>${esc(p.pain)}</h2></div>
       <div class="panes">
-        <div class="pane before"><div class="pane-label"><span>Before</span></div><pre><code class="hljs">${highlight(p.before, "java").html}</code></pre></div>
+        <div class="pane before"><div class="pane-label"><span>Before</span></div><pre><code class="hljs">${lines(p.before)}</code></pre></div>
         <div class="pane after idle" id="after"><div class="pane-label"><span>After</span><span class="pname"></span></div><pre aria-live="polite"><span>Apply the pattern to see the fix.</span></pre></div>
       </div>
       <div class="stage-foot">
@@ -31,16 +34,16 @@ export async function mountPain(el) {
 
   function apply(p) {
     const after = stage.querySelector("#after");
-    const lines = p.after.split("\n");
     after.classList.remove("idle", "on");
     after.querySelector(".pname").textContent = p.pattern;
-    after.querySelector("pre").innerHTML = `<code class="hljs">${lines.map((l, n) => `<span class="after-line" style="--i:${n}">${highlight(l, "java").html || " "}</span>`).join("")}</code>`;
+    after.querySelector("pre").innerHTML = `<code class="hljs">${lines(p.after, "after-line")}</code>`;
     void after.offsetWidth;
     after.classList.add("on");
     const why = stage.querySelector(".why");
     why.hidden = false;
     why.innerHTML = `<strong>${esc(p.pattern)}.</strong> ${esc(p.line)}`;
     const btn = stage.querySelector("#apply");
+    burstAt(btn, 22);
     btn.outerHTML = `<a class="btn primary" href="#/g/design-patterns/${p.section}">Read the ${esc(p.pattern)} section</a>`;
   }
 

@@ -1,5 +1,6 @@
 import { getJSON, esc } from "./content.js";
 import { store, toast } from "./store.js";
+import { burstAt, burst } from "./fx.js";
 
 const KEY = "tracker";
 const load = () => store.get(KEY, {});
@@ -29,8 +30,13 @@ export async function mountTracker(el, { compact = false } = {}) {
     <div class="tracker-top"></div>
     ${compact ? "" : `<div class="tracker-tools" role="group" aria-label="Filter by level">
       ${["All levels", "Level 1", "Level 2", "Level 3"].map((t, i) => `<button class="chip" type="button" data-level="${i}" aria-pressed="${i === 0}">${t}</button>`).join("")}
+      <span class="view-toggle" role="group" aria-label="View">
+        <button class="chip" type="button" data-view="table" aria-pressed="true">Table</button>
+        <button class="chip" type="button" data-view="board" aria-pressed="false">Board</button>
+      </span>
     </div>`}
-    <div style="overflow-x:auto"><table>
+    ${compact ? "" : `<div class="board" aria-label="Board of problems by status"></div>`}
+    <div class="tbl" style="overflow-x:auto"><table>
       <thead><tr><th>Level</th><th>Problem</th><th class="time-col">Time</th><th>Status</th><th>Score</th>${compact ? "" : `<th class="notes-col">Notes</th>`}</tr></thead>
       <tbody></tbody>
     </table></div>
@@ -62,6 +68,26 @@ export async function mountTracker(el, { compact = false } = {}) {
       <div class="count">${counts[1] + counts[2] + counts[3]} started</div>`;
   }
 
+  const board = el.querySelector(".board");
+  function paintBoard() {
+    if (!board) return;
+    const list = data.problems.filter(p => !level || p.level === level);
+    board.innerHTML = data.statuses.map((st, si) => {
+      const cards = list.filter(p => sIdx(p.id) === si);
+      return `<div class="col" data-s="${si}"><h4>${st}<span>${cards.length}</span></h4>${cards.map(p => `
+        <div class="kcard" draggable="true" data-id="${p.id}">
+          <b>${esc(p.title)}</b><small>${esc(p.patterns)}</small>
+          <div class="kb"><span>Level ${p.level}, ${esc(p.time)}</span>${si < 3 ? `<button type="button" data-move="${p.id}" aria-label="Move ${esc(p.title)} to ${data.statuses[si + 1]}">Move on</button>` : ""}</div>
+        </div>`).join("")}</div>`;
+    }).join("");
+  }
+  function setStatus(id, status, at) {
+    entry(id).status = status;
+    persist();
+    paintTop(); paintRows(); paintBoard();
+    if (status === data.statuses[3]) { at ? burst(at.x, at.y, 30) : null; toast("Redone cold. Nice."); }
+  }
+
   function paintRows() {
     const list = data.problems.filter(p => !level || p.level === level);
     body.innerHTML = list.map(p => {
@@ -84,7 +110,8 @@ export async function mountTracker(el, { compact = false } = {}) {
     if (ev.target.tagName === "SELECT") {
       entry(id).status = ev.target.value;
       ev.target.dataset.s = String(data.statuses.indexOf(ev.target.value));
-      paintTop();
+      paintTop(); paintBoard();
+      if (ev.target.value === data.statuses[3]) burstAt(ev.target, 30);
     } else if (ev.target.type === "number") {
       const v = ev.target.value === "" ? "" : Math.min(10, Math.max(1, Math.round(+ev.target.value)));
       ev.target.value = v;
@@ -99,11 +126,26 @@ export async function mountTracker(el, { compact = false } = {}) {
   });
 
   el.addEventListener("click", ev => {
+    const vb = ev.target.closest("[data-view]");
+    if (vb) {
+      const isBoard = vb.dataset.view === "board";
+      el.querySelector(".tracker").classList.toggle("is-board", isBoard);
+      el.querySelectorAll("[data-view]").forEach(c => c.setAttribute("aria-pressed", String(c === vb)));
+      store.set("trackerView", vb.dataset.view);
+      return;
+    }
+    const mv = ev.target.closest("[data-move]");
+    if (mv) {
+      const id = mv.dataset.move;
+      const r = mv.getBoundingClientRect();
+      setStatus(id, data.statuses[Math.min(3, sIdx(id) + 1)], { x: r.left + r.width / 2, y: r.top });
+      return;
+    }
     const chip = ev.target.closest("[data-level]");
     if (chip) {
       level = +chip.dataset.level;
       el.querySelectorAll("[data-level]").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
-      paintRows();
+      paintRows(); paintBoard();
       return;
     }
     const act = ev.target.closest("[data-act]")?.dataset.act;
@@ -120,6 +162,7 @@ export async function mountTracker(el, { compact = false } = {}) {
       persist();
       paintTop();
       paintRows();
+      paintBoard();
       toast("Tracker cleared");
     }
   });
@@ -135,6 +178,7 @@ export async function mountTracker(el, { compact = false } = {}) {
       persist();
       paintTop();
       paintRows();
+      paintBoard();
       toast("Backup imported");
     } catch {
       toast("That file is not a Whiteboard backup");
@@ -142,6 +186,23 @@ export async function mountTracker(el, { compact = false } = {}) {
     ev.target.value = "";
   });
 
+  // drag and drop between columns
+  if (board) {
+    let dragId = null;
+    board.addEventListener("dragstart", e => { const c = e.target.closest(".kcard"); if (!c) return; dragId = c.dataset.id; c.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId); });
+    board.addEventListener("dragend", () => { dragId = null; board.querySelectorAll(".drag, .over").forEach(n => n.classList.remove("drag", "over")); });
+    board.addEventListener("dragover", e => { const col = e.target.closest(".col"); if (!col) return; e.preventDefault(); board.querySelectorAll(".over").forEach(n => n !== col && n.classList.remove("over")); col.classList.add("over"); });
+    board.addEventListener("drop", e => {
+      const col = e.target.closest(".col");
+      if (!col || !dragId) return;
+      e.preventDefault();
+      const r = col.getBoundingClientRect();
+      setStatus(dragId, data.statuses[+col.dataset.s], { x: e.clientX || r.left + r.width / 2, y: e.clientY || r.top });
+    });
+  }
+
   paintTop();
   paintRows();
+  paintBoard();
+  if (board && store.get("trackerView", "table") === "board") el.querySelector('[data-view="board"]').click();
 }

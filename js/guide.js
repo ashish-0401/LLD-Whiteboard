@@ -1,6 +1,7 @@
 import { getMeta, getGuide, renderMarkdown, esc } from "./content.js";
 import { store, toast } from "./store.js";
 import { mountTracker } from "./tracker.js";
+import { burstAt, reveal, ringSvg, setRing, paintRings, ART } from "./fx.js";
 
 const CHECK = `<span class="check"><svg viewBox="0 0 12 12" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5.5"/></svg></span>`;
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,14 +64,15 @@ export async function renderGuide(view, route, { notFound, loadError }) {
 
   const cat = meta.categories.find(c => c.id === guide.category);
   const done = getDone(id);
+  const words = guide.sections.reduce((n, x) => n + x.md.split(/\s+/).length, 0);
+  const minutes = Math.max(1, Math.round(words / 220));
   const prev = guide.sections[idx - 1];
   const next = guide.sections[idx + 1];
 
   view.innerHTML = `
     <div class="guide">
       <nav class="rail" aria-label="Sections of ${esc(guide.title)}">
-        <h2>${esc(guide.title)}</h2>
-        <p class="rail-sub"></p>
+        <div class="rail-head">${ringSvg(Math.round(done.size / guide.sections.length * 100), 50)}<div><h2>${esc(guide.title)}</h2><p class="rail-sub"></p></div></div>
         <ol>${guide.sections.map(s => `
           <li class="${done.has(s.slug) ? "is-done" : ""}" data-slug="${s.slug}">
             <a href="#/g/${id}/${s.slug}" ${s.slug === section.slug ? 'aria-current="true"' : ""}>${CHECK}<span>${esc(s.title)}</span></a>
@@ -79,6 +81,12 @@ export async function renderGuide(view, route, { notFound, loadError }) {
       <div class="scrim" data-close-drawer></div>
       <article class="article">
         <div class="crumbs"><a href="#/">Home</a><i>/</i><a href="#/c/${cat.id}">${esc(cat.title)}</a><i>/</i><span>${esc(guide.title)}</span></div>
+        <header class="banner theme-${cat.id} ${idx === 0 ? "" : "compact"}">
+          ${(ART[cat.id] || "").replace("<svg ", '<svg class="art" ')}
+          <h1>${esc(guide.title)}</h1>
+          <p>${esc(guide.subtitle)}</p>
+          <div class="chips"><span>${guide.sections.length} sections</span><span>About ${minutes} min to read</span><span>Updated ${esc(guide.updated)}</span></div>
+        </header>
         <div class="section-body prose" id="body">${renderMarkdown(section.md)}</div>
         <div id="sentinel"></div>
         <div class="section-foot">
@@ -97,6 +105,9 @@ export async function renderGuide(view, route, { notFound, loadError }) {
 
   const body = view.querySelector("#body");
   hydrate(body, { id, section });
+  [...body.children].forEach(c => c.classList.add("rv"));
+  reveal(body);
+  paintRings(view);
   buildToc(view, body);
   wireDone(view, guide, section, done);
   wireDrawer(view);
@@ -106,6 +117,8 @@ export async function renderGuide(view, route, { notFound, loadError }) {
 
 function updateRailSub(view, guide, done) {
   view.querySelector(".rail-sub").textContent = `${done.size} of ${guide.sections.length} sections read`;
+  const ring = view.querySelector(".rail .ringsvg");
+  if (ring) setRing(ring, Math.round(done.size / guide.sections.length * 100));
   view.querySelector("#foot-note").textContent = "";
 }
 
@@ -126,7 +139,7 @@ function wireDone(view, guide, section, done) {
     if (!quiet) toast(on ? "Marked as read" : "Marked as unread");
   };
   paint();
-  btn.addEventListener("click", () => set(!done.has(section.slug)));
+  btn.addEventListener("click", () => { const turningOn = !done.has(section.slug); set(turningOn); if (turningOn) burstAt(btn, 24); });
 
   // Reaching the end of a section after actually scrolling counts as read.
   let scrolled = false;
