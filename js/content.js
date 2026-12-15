@@ -9,7 +9,7 @@ export const slugify = s => String(s).toLowerCase().replace(/<[^>]*>/g, "").repl
 async function fetchOk(path, as) {
   const inline = location.protocol === "file:" && window.__WB ? window.__WB[path] : undefined;
   if (inline != null) return as === "json" ? JSON.parse(inline) : inline;
-  const res = await fetch(path);
+  const res = await fetch(path, { cache: "no-cache" });
   if (!res.ok) throw new Error(`${path} returned ${res.status}`);
   return as === "json" ? res.json() : res.text();
 }

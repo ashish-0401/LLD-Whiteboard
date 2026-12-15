@@ -238,7 +238,7 @@ function hydrate(root, ctx) {
       const inline = location.protocol === "file:" && window.__WB ? window.__WB[path] : undefined;
       if (inline != null) fig.innerHTML = inline;
       else {
-        const res = await fetch(path);
+        const res = await fetch(path, { cache: "no-cache" });
         if (!res.ok) throw new Error(String(res.status));
         fig.innerHTML = await res.text();
       }
