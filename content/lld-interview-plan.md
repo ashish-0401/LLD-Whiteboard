@@ -299,7 +299,7 @@ The point of this step is to show the design bends. Be ready to say these, in or
 
 ## 4. Roadmap: easy to hard, learning patterns on the way
 
-Three levels, 18 problems. The ordering rule is simple: each level adds exactly **one new skill** to the one before, so you never face two unknowns at once.
+Three levels, 28 problems. Problems 1 to 18 are the core path. Problems 19 to 28 are the extension set, added for SDE2 depth: finish the core first. The ordering rule is simple: each level adds exactly **one new skill** to the one before, so you never face two unknowns at once.
 
 - **Level 1:** modeling only. Classes, relationships, validation. Patterns optional.
 - **Level 2:** one named pain per problem, so each one teaches one pattern. This is where [the design patterns guide](#/g/design-patterns) becomes real instead of theory.
@@ -328,6 +328,8 @@ If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java
 | 10 | Text Editor with Undo/Redo | Actions must be stored and reversed | Command, Memento | 4 hr |
 | 11 | ATM | State machine plus dispensing notes by denomination | State, Chain of Responsibility | 4 hr |
 | 12 | Splitwise | Several ways to split an expense | Strategy, Factory | 4 hr |
+| 19 | Voting Machine | Phases that change what is allowed, and one vote per voter | State, Strategy | 3 hr |
+| 20 | Meeting Room Scheduler | Time range overlap and a swappable room choice | Strategy, Observer | 3 hr |
 
 ### Level 3: concurrency and bigger models
 
@@ -339,6 +341,14 @@ If Java syntax trips you up at any point, the [Java OOP keywords guide](#/g/java
 | 16 | BookMyShow | Seat locking so two people cannot book the same seat | Locking, Observer | 5 hr |
 | 17 | Chess | Polymorphic pieces, move validation, history | Template Method, Command | 5 hr |
 | 18 | Cab Booking | Matching riders to drivers, trip lifecycle | Strategy, State, Observer | 5 hr |
+| 21 | In-Memory Key Value Store | Expiry, a background sweeper, an injectable clock | Strategy (eviction), locking | 4 hr |
+| 22 | Pub-Sub | One queue and worker per subscriber, backpressure | Observer, Strategy | 4 hr |
+| 23 | Task Scheduler | A priority queue plus one dispatcher thread, missed wake ups | Command, locking | 4 hr |
+| 24 | Hotel Booking | Date range overlap, holds, lifecycle | State, Strategy, locking | 4 hr |
+| 25 | Food Delivery | Order state machine, partner assignment | State, Strategy, Observer | 5 hr |
+| 26 | Chat Application | Per recipient delivery status, ordering, offline queue | Mediator, Observer | 4 hr |
+| 27 | Stock Exchange | Heaps for price time priority, partial fills | Strategy, Observer, locking | 5 hr |
+| 28 | Digital Wallet | Atomic transfers, deadlock, idempotency | State, Adapter, locking | 4 hr |
 
 Times are for solving it yourself, writing and running the code, and then reviewing. They are not interview time. In the room you get 45 minutes.
 
@@ -352,6 +362,10 @@ Times are for solving it yourself, writing and running the code, and then review
 | 4 | Problems 10 to 12 | Undo, state machines, and swappable rules feel routine |
 | 5 | Problems 13 to 15 | Concurrency basics: where a lock goes and why |
 | 6 | Problems 16 to 18, then two mock rounds under a 45 minute timer | Interview conditions |
+| 7 | Problems 19 to 21 | Time ranges, expiry and a clock you can control |
+| 8 | Problems 22 and 23 | Producer consumer and wake ups between threads |
+| 9 | Problems 24 to 26 | Booking conflicts, long lifecycles, per user state |
+| 10 | Problems 27 and 28, then two more mock rounds | Money, ordering and atomic steps |
 
 If you are short on time, the highest value subset is: **Tic Tac Toe, Parking Lot, Vending Machine, Logger, Splitwise, LRU Cache, Elevator, BookMyShow**. Those eight cover most of what gets asked.
 
@@ -716,6 +730,69 @@ Three split types and likely more later: **Strategy**, `interface SplitStrategy 
 
 </details>
 
+### 6.8 Voting Machine
+
+**The question.** *Design an electronic voting machine for an election.*
+
+**Requirements to confirm**
+
+- An election has a name and a list of candidates.
+- A voter is identified by an id and can vote once, for one candidate.
+- The election has phases: not started, open, closed. Votes are accepted only while it is open.
+- Results can be read only after it is closed: the full tally and the winner.
+
+**Questions worth asking:** Must the vote be secret (nobody can link a ballot to a voter)? What happens on a tie? Several machines in one election? Other counting rules, like ranked choice?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Two pains. First, the same call means different things depending on the phase: `castVote` works only when open, `getResults` only when closed. That is **State**, with `NotStartedState`, `OpenState` and `ClosedState`, and an illegal call throws a clear exception from the state itself. Second, the counting rule can change (most votes wins, majority needed with a runoff, ranked choice). That is **Strategy**: `interface TallyStrategy { Result count(List<Ballot> ballots); }`.
+
+Secrecy is a modeling decision. Keep **two separate collections**: a `Set<String> votedIds` (who has voted) and a list or counter of ballots (what was chosen), with nothing linking them. For concurrency, `votedIds.add(id)` on a concurrent set returns false if the id was already there, so that single call is your atomic "has this person voted" check. A separate `contains` followed by `add` is the classic check-then-act race.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Several machines in one election: each keeps its own tally, and a coordinator merges them. What must be true for the merge to be correct?
+- An audit log of every vote event without breaking secrecy. (Observer, logging the event but not the choice.)
+- Voter eligibility checks: age, registered, right constituency. (Chain of Responsibility.)
+- Ranked choice voting. (A new `TallyStrategy`, without touching the machine.)
+- A recount.
+
+</details>
+
+### 6.9 Meeting Room Scheduler
+
+**The question.** *Design a system to book meeting rooms in an office.*
+
+**Requirements to confirm**
+
+- Rooms have a name and a capacity.
+- A user books a room for a time range and an attendee count.
+- Two bookings in the same room must never overlap.
+- A user can cancel a booking and search which rooms are free for a time range.
+
+**Questions worth asking:** Recurring meetings? Buffer time between meetings? Several time zones? When many rooms fit, which one should be chosen?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The heart of it is the overlap test. Treat each booking as a half open range `[start, end)`. Two ranges overlap exactly when `start1 < end2 && start2 < end1`. Half open means a meeting ending at 10:00 and one starting at 10:00 do not clash.
+
+Per room, keep bookings in a `TreeMap` keyed by start time. To check a new booking, look only at the entry just before and just after it (`floorEntry`, `ceilingEntry`), which is O(log n) instead of scanning everything. Choosing among free rooms is a policy that will change: **Strategy**, `RoomSelectionStrategy`, with implementations like smallest room that fits, or least used. Notify attendees through **Observer**.
+
+The trap is two people booking the same slot at the same moment. The check and the insert must be one atomic step, so lock per room (not one global lock, or rooms block each other).
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Recurring meetings, such as every Monday for 8 weeks. Does one conflict cancel the whole series?
+- Find the first 30 minute slot when a list of people are all free.
+- Limit how many hours one user can book per week.
+- A waitlist that auto books when a room frees up.
+
+</details>
+
 ## 7. Level 3 question bank
 
 These add concurrency and bigger models. Before you start, read the checklist below. Almost every Level 3 follow-up is one of these four questions.
@@ -898,6 +975,251 @@ Three things that will change, three patterns. Matching rule: **Strategy** (`Dri
 - Add surge pricing without editing the trip code.
 - Find nearby drivers fast. (The DSA part: a spatial index such as a grid or geohash, instead of scanning all drivers.)
 - Scheduled rides for later.
+
+</details>
+
+### 7.7 In-Memory Key Value Store
+
+**The question.** *Design an in-memory key value store with expiry.*
+
+**Requirements to confirm**
+
+- `put(key, value)`, `get(key)` and `delete(key)`.
+- A put can carry a time to live. After it expires, `get` must behave as if the key was never there.
+- Safe to use from many threads.
+
+**Questions worth asking:** What happens when memory is full? Which value types? Does anything need to survive a restart? Is a background cleanup thread allowed?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+There are two ways to expire a key, and the usual answer is both. **Lazy expiry**: on `get`, check the deadline and delete the entry if it has passed. **Active expiry**: a background thread removes dead entries so memory does not fill with keys nobody reads. For the sweeper, keep a min heap (or `DelayQueue`) ordered by expiry time.
+
+Store an `Entry` with the value and `expiresAt`, in a `ConcurrentHashMap<String, Entry>`. Pass a `Clock` interface into the store instead of calling `System.currentTimeMillis()` directly, so a test can move time forward without sleeping. Interviewers notice this. When memory is bounded, the eviction rule is a **Strategy** and you can reuse your LRU Cache from 7.1.
+
+Two races to name. A key can expire between your check and your return, so use the map's atomic per key methods like `computeIfPresent`. And if a key gets a new TTL while the sweeper still holds the old deadline in its heap, the sweeper must re-read the entry's current deadline before deleting.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Transactions: `begin`, `commit`, `rollback`. (Command or Memento: record what to undo.)
+- Snapshots to disk and loading them back.
+- Namespaces, so two teams do not share keys.
+- Atomic increment on a counter key.
+
+</details>
+
+### 7.8 Pub-Sub (message queue)
+
+**The question.** *Design an in-process publish subscribe system.*
+
+**Requirements to confirm**
+
+- Publishers send messages to a named topic.
+- Subscribers subscribe to topics. Every subscriber of a topic gets every message.
+- A slow subscriber must not slow down the publisher or other subscribers.
+- Each subscriber sees messages in the order they were published.
+
+**Questions worth asking:** Is delivery at most once or at least once? Should messages be kept for replay? Should subscribers be able to form groups where only one member gets each message?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+This is **Observer** made real. The naive version calls each subscriber in a loop on the publisher's thread, so one slow subscriber stalls everyone. The fix is to give **each subscriber its own queue and worker thread** (`BlockingQueue` plus a consumer). The publisher only drops the message into every queue and returns. A slow subscriber now delays only itself, and a queue per subscriber preserves its ordering.
+
+A topic holds its subscribers in a `CopyOnWriteArrayList`, since publishes are far more frequent than subscribes. Make messages immutable so sharing them between threads is safe. Queues need a bound, and the full queue policy is a **Strategy**: block the publisher, drop the oldest, or reject.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Retries, and a dead letter queue for messages that keep failing.
+- Consumer groups: within a group each message goes to exactly one member.
+- Replay from an offset. (Keep an append only log per topic, and each subscriber remembers its position, the way Kafka does.)
+- Filter messages by attribute so a subscriber only receives some.
+
+</details>
+
+### 7.9 Task Scheduler
+
+**The question.** *Design a scheduler that runs tasks at a given time or repeatedly.*
+
+**Requirements to confirm**
+
+- `schedule(task, runAt)` for one run and a repeating variant (every N seconds).
+- A task can be cancelled before it runs.
+- Tasks run on a pool of worker threads. Two tasks due at the same moment both run.
+
+**Questions worth asking:** Fixed rate (every 10s on the clock) or fixed delay (10s after the last one finished)? What if the process was busy and a task is late? Should schedules survive a restart?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Keep tasks in a **priority queue ordered by next run time**. One **dispatcher thread** waits until the earliest task is due, then hands it to a worker pool. The dispatcher only dispatches. If it ran tasks itself, one long task would delay everything behind it.
+
+The classic bug is the missed wake up. The dispatcher is sleeping until 10:00, and someone schedules a task for 09:00. You must wake the dispatcher when a new task becomes the earliest (`wait` with a timeout and `notify`, or use `DelayQueue`). A repeating task, after it runs, computes its next time and goes back into the queue. Cancel by setting a flag that is checked just before running, which is cheaper than removing from the middle of a heap.
+
+Worth saying out loud: Java already has `ScheduledThreadPoolExecutor`. In an interview you build the idea of it, and you show you know the real one exists.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Cron style schedules.
+- Retry with backoff when a task throws. (Strategy for the backoff rule.)
+- Priorities among tasks due at the same time.
+- Survive a restart by persisting the queue.
+
+</details>
+
+### 7.10 Hotel Booking
+
+**The question.** *Design a hotel room booking system.*
+
+**Requirements to confirm**
+
+- A hotel has rooms of types (single, double, suite) with prices.
+- A guest searches availability for a date range and room type, then books.
+- A room can never be booked for overlapping nights.
+- A booking can be cancelled.
+
+**Questions worth asking:** Does the guest book a type or a specific room? Is overbooking allowed? Do prices change by season or weekend? How is payment handled?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Same overlap idea as the meeting room, but over nights. Use a half open range `[checkIn, checkOut)` so the checkout day is free for the next guest.
+
+Pricing will change (weekends, seasons, discounts): **Strategy**, or **Decorator** when several adjustments stack. A booking has a lifecycle: pending, confirmed, checked in, cancelled. That is **State**, and it decides which actions are legal (you cannot cancel after checkout).
+
+The concurrency trap is two guests booking the last room of a type. Checking availability and creating the booking must be one atomic step: lock per room, or per room type if guests book by type. Many designs also add a temporary hold with an expiry while the guest pays, which is the same idea as seat locking in BookMyShow.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Cancellation fees that depend on how close the date is. (Strategy.)
+- Booking several rooms in one request, all or none.
+- A waitlist for sold out dates.
+- Search filters by price and amenities without an `if` chain per filter.
+
+</details>
+
+### 7.11 Food Delivery
+
+**The question.** *Design a food ordering and delivery app, like Swiggy or Zomato.*
+
+**Requirements to confirm**
+
+- Restaurants have menus. A customer builds a cart from one restaurant and places an order.
+- The order moves through stages until delivered. The customer can see the current stage.
+- A delivery partner is assigned to each order.
+
+**Questions worth asking:** Can a restaurant reject an order? What if no partner is free? Coupons and delivery fees? Payment failure?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+The order is a **State** machine: placed, accepted, preparing, picked up, delivered, plus cancelled. The states decide what is legal (cancel is fine before pickup, not after). Partner assignment is a policy: **Strategy**, such as nearest free partner. Tell the customer, restaurant and partner about each change with **Observer**. Fees and coupons that stack on a price suit **Decorator** or a chain of price rules.
+
+Model **Cart** and **Order** as different things. An order is a snapshot of items and prices at the moment of placing. If it pointed at live menu prices, a price change would silently change an order that was already paid for.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- The restaurant does not accept within 3 minutes: auto cancel and refund.
+- The partner drops out after pickup: reassign.
+- Surge fee when demand is high.
+- Batch two nearby orders onto one partner.
+
+</details>
+
+### 7.12 Chat Application
+
+**The question.** *Design a chat app with one to one and group chats.*
+
+**Requirements to confirm**
+
+- A user sends a message to another user or to a group.
+- Everyone in the chat receives it. Each chat keeps its history.
+- Users have an online or offline status. Messages sent to an offline user are delivered when they return.
+- Messages show sent, delivered and read.
+
+**Questions worth asking:** Maximum group size? Can people leave and join? Media messages? Can a message be deleted?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Entities: `User`, `Message`, and `Chat` with one to one and group variants sharing a base. The chat acts as a **Mediator**: users never hold references to each other, they send to the chat and the chat delivers to participants (Observer works the same way here).
+
+Delivery status is **per recipient**, not per message, because in a group of ten the message can be read by three people and delivered to seven. Keep a status map from user to status. Order messages in a chat by a **sequence number** assigned under the chat's lock, not by timestamps, which can tie or go backwards between machines. For offline users keep a pending queue and flush it on reconnect.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Different message types: text, image, file. (Factory, or a small class hierarchy.)
+- Delete for me versus delete for everyone.
+- Search message history.
+- Typing indicators, and why they should not be stored.
+
+</details>
+
+### 7.13 Stock Exchange (order book)
+
+**The question.** *Design the matching engine of a simple stock exchange.*
+
+**Requirements to confirm**
+
+- Users place buy and sell limit orders for a symbol with a price and a quantity.
+- A buy and a sell match when the buy price is at least the sell price.
+- Best price first, and for equal prices the earlier order first (price time priority).
+- Orders can fill partly, and can be cancelled.
+
+**Questions worth asking:** Market orders as well? At what price does a trade happen? Do we check the user's balance first?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Each symbol has an **order book**: buys in a max heap by price then arrival time, sells in a min heap by price then arrival time (`PriorityQueue` with a comparator). When a new order arrives, loop: while it crosses the best opposite order, create a trade at the **resting order's price**, reduce both quantities, and remove whichever is filled. Whatever is left rests in the book.
+
+Order types (limit, market) can be subclasses or a **Strategy** for the matching rule. Trade notifications go out through **Observer**. For concurrency, matching for one symbol must be strictly sequential, so use one lock or one thread per symbol, and let different symbols run in parallel.
+
+Never use `double` for prices. Use integer ticks or `BigDecimal`. For cancel, the simple approach is lazy: mark the order cancelled and skip it when it reaches the top of the heap.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Market orders and stop loss orders.
+- Modifying an order: why does changing the price lose its place in the queue?
+- Check the user has enough balance or shares before accepting an order.
+- A live feed of best bid and best ask.
+
+</details>
+
+### 7.14 Digital Wallet
+
+**The question.** *Design a digital wallet, like Paytm or PhonePe.*
+
+**Requirements to confirm**
+
+- Each user has a wallet with a balance.
+- Add money from a bank or card, and transfer to another user.
+- A balance can never go negative.
+- A transfer is all or nothing. Users can see their transaction history.
+
+**Questions worth asking:** Refunds? Daily limits? What if the same request arrives twice?
+
+<details><summary>Hint: the pain and the pattern</summary>
+
+Three traps carry this problem. **Atomic transfer**: the debit and the credit must happen as one unit. **Deadlock**: if A sends to B while B sends to A, two threads each hold one lock and wait for the other. Fix it by always locking the two wallets in a fixed order, such as by wallet id. **Idempotency**: if the app retries after a timeout, the money must not move twice. Every request carries a unique id, and the wallet remembers which ids it has already processed.
+
+Store money as integer minor units (paise) or `BigDecimal`. Keep a **ledger**: every change is an append only transaction record, and the balance is the sum, or a cached copy of it. A transaction has a status (pending, success, failed), which is **State**. The payment source (bank, card, UPI) is a **Strategy** or **Adapter** behind one interface.
+
+</details>
+
+<details><summary>Follow-ups interviewers ask</summary>
+
+- Limits and fraud checks before a transfer. (A Chain of Responsibility of rule checks.)
+- Refunds and reversals, without editing past records.
+- A statement for a date range.
+- The debit succeeds and the credit fails. What do you do? (Compensate with a reversing entry.)
 
 </details>
 
@@ -1141,4 +1463,4 @@ Pick a status as you go and fill in the score and the pain to pattern line after
 
 <div class="widget" data-widget="tracker"></div>
 
-When all 18 say Redone cold, do two full mock rounds on problems you have not seen (Hotel Booking, Food Delivery, Meeting Room Scheduler, In-Memory Key Value Store, Pub-Sub are good candidates), 45 minutes each, and send them for review.
+When the core 18 say Redone cold, do two full mock rounds on problems you have not seen (Online Auction, Railway Ticket Booking, Social Feed, a Coupon and Discount Engine, Log Aggregator are good candidates), 45 minutes each, and send them for review. The extension set (19 to 28) is worth finishing if your interview is more than a month away.
